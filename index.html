@@ -28,19 +28,16 @@
   <style>
     body { font-family: 'Lexend', sans-serif; background-color: #f1f5f9; color: #0f172a; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    /* Custom scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    /* Sidebar mobile drawer */
     #sidebar { transition: transform 0.25s ease-in-out; }
     .nav-item.active { background-color: #1e293b; color: #ffffff; border-left: 3px solid #ffffff; }
     .nav-item { border-left: 3px solid transparent; }
-    /* Print styles */
     @media print {
       body { background: #fff !important; color: #000 !important; font-size: 11px; }
-      #sidebar, #topbar, .no-print, button, .modal-backdrop { display: none !important; }
+      #sidebar, #topbar, #sheets-bar, .no-print, button, .modal-backdrop { display: none !important; }
       #main-content { margin-left: 0 !important; padding: 0 !important; }
       .print-only { display: block !important; }
       .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
@@ -48,7 +45,6 @@
       th, td { border: 1px solid #94a3b8 !important; padding: 4px 6px !important; color: #000 !important; }
     }
     .print-only { display: none; }
-    /* Toast animation */
     @keyframes slideIn { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     .toast { animation: slideIn 0.2s ease-out; }
   </style>
@@ -121,15 +117,12 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Global Date Filter -->
         <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg px-2 py-1 text-xs">
           <input type="date" id="filter-start" onchange="renderCurrentPage()" class="bg-transparent focus:outline-none text-navy-900 w-28 sm:w-auto">
           <span class="text-slate-400">s/d</span>
           <input type="date" id="filter-end" onchange="renderCurrentPage()" class="bg-transparent focus:outline-none text-navy-900 w-28 sm:w-auto">
         </div>
-        <!-- Search -->
         <input type="text" id="global-search" oninput="renderCurrentPage()" placeholder="Cari transaksi..." class="hidden md:block text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-navy-700 w-40">
-        <!-- Actions -->
         <button onclick="backupJSON()" title="Backup JSON" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-navy-900 font-medium">Backup</button>
         <label title="Restore JSON" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-navy-900 font-medium cursor-pointer">
           Restore
@@ -140,13 +133,19 @@
       </div>
     </header>
 
-    <!-- Print Header -->
+    <!-- Google Sheets Sync Bar -->
     <div id="sheets-bar" class="no-print mx-4 sm:mx-6 mt-4 flex flex-wrap gap-2 items-center p-3 rounded-xl bg-navy-900 text-white text-xs">
       <input id="webapp-url-input" type="url" placeholder="Tempel URL /exec Apps Script" class="flex-1 min-w-[240px] px-3 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-white">
       <button type="button" onclick="simpanWebAppUrl()" class="px-3 py-1.5 rounded-lg bg-white text-navy-900 font-medium">Simpan URL</button>
       <button type="button" onclick="tarikDanRenderSheets()" class="px-3 py-1.5 rounded-lg bg-navy-800 border border-navy-700 hover:bg-navy-700">Tarik dari Sheets</button>
       <button type="button" onclick="downloadBackupJsonDariSheets()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-medium">Download Backup JSON</button>
       <span id="sheets-status" class="text-slate-300">Belum disinkronkan</span>
+    </div>
+
+    <!-- Print Header -->
+    <div class="print-only p-4 border-b border-slate-400 mb-4">
+      <h1 class="text-xl font-bold">AKUNDAPUR — LAPORAN KEUANGAN UMKM</h1>
+      <p id="print-period" class="text-xs text-slate-600"></p>
     </div>
 
     <!-- PAGE CONTAINER -->
@@ -168,91 +167,9 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
+    const STORAGE_KEY = 'akundapur_umkm_v1';
     const STORAGE_URL_KEY = 'akundapur_webapp_url';
     const SHEETS_DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbx5g0RpCa76YdgbauaJ0RkhrEYOSaVX179ODInEMvI73XCmhSa2_IdjJadlbD9U0W7A7g/exec';
-
-    function getWebAppUrl() {
-      return (localStorage.getItem(STORAGE_URL_KEY) || SHEETS_DEFAULT_URL).trim();
-    }
-
-    function setSheetsStatus(msg) {
-      const el = document.getElementById('sheets-status');
-      if (el) el.textContent = msg;
-    }
-
-    function simpanWebAppUrl() {
-      const val = (document.getElementById('webapp-url-input')?.value || '').trim();
-      if (!val.startsWith('https://script.google.com/')) {
-        return showToast('URL /exec Apps Script tidak valid.', 'error');
-      }
-      localStorage.setItem(STORAGE_URL_KEY, val);
-      setSheetsStatus('URL tersimpan');
-      showToast('URL Google Sheets disimpan.');
-    }
-
-    async function tarikDataDariSheets() {
-      const url = getWebAppUrl();
-      if (!url) throw new Error('URL Web App kosong.');
-      setSheetsStatus('Mengambil data...');
-      const res = await fetch(url, { method: 'GET' });
-      if (!res.ok) throw new Error('Gagal ambil data (' + res.status + ')');
-      const data = await res.json();
-      setSheetsStatus('Tersinkron ' + new Date().toLocaleTimeString('id-ID'));
-      return data;
-    }
-
-    async function tarikDanRenderSheets() {
-      try {
-        const data = await tarikDataDariSheets();
-        if (Array.isArray(data.journals) && data.wallets) {
-          state = data;
-          saveState();
-          renderCurrentPage();
-          showToast('Data Google Sheets dimuat.');
-        } else {
-          showToast('Terhubung ke Sheets (cek format JSON).', 'info');
-        }
-      } catch (err) {
-        setSheetsStatus('Gagal tarik data');
-        showToast(err.message, 'error');
-      }
-    }
-
-    async function downloadBackupJsonDariSheets() {
-      let data = state;
-      try {
-        if (getWebAppUrl()) data = await tarikDataDariSheets();
-      } catch (_) {}
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `akundapur-backup-${todayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      setSheetsStatus('Backup JSON diunduh');
-      showToast('Backup JSON berhasil diunduh.');
-    }
-
-    async function kirimKeSheets(action, payload) {
-      const url = getWebAppUrl();
-      if (!url) return;
-      await fetch(url, {
-        method: 'POST',
-        mode: location.protocol === 'file:' ? 'no-cors' : 'cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, ...payload })
-      });
-      setSheetsStatus('Terkirim ' + new Date().toLocaleTimeString('id-ID'));
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      const inp = document.getElementById('webapp-url-input');
-      if (inp) inp.value = getWebAppUrl();
-    });
-    // =========================================================================
-    // 1. CONSTANTS, CHART OF ACCOUNTS & HELPERS
-    // =========================================================================
-    const STORAGE_KEY = 'akundapur_umkm_v1';
 
     const COA = [
       { code: '101', name: 'Kas & Dompet', type: 'ASET', normal: 'D' },
@@ -290,8 +207,7 @@
     }
 
     function todayISO() {
-      const d = new Date();
-      return d.toISOString().slice(0, 10);
+      return new Date().toISOString().slice(0, 10);
     }
 
     function genId(prefix) {
@@ -307,27 +223,99 @@
       setTimeout(() => el.remove(), 3200);
     }
 
-    // =========================================================================
-    // 2. STATE & SEED DATA (100% BALANCED DOUBLE-ENTRY)
-    // =========================================================================
+    function getWebAppUrl() {
+      return (localStorage.getItem(STORAGE_URL_KEY) || SHEETS_DEFAULT_URL).trim();
+    }
+
+    function setSheetsStatus(msg) {
+      const el = document.getElementById('sheets-status');
+      if (el) el.textContent = msg;
+    }
+
+    function simpanWebAppUrl() {
+      const val = (document.getElementById('webapp-url-input')?.value || '').trim();
+      if (!val.startsWith('https://script.google.com/')) {
+        return showToast('URL /exec Apps Script tidak valid.', 'error');
+      }
+      localStorage.setItem(STORAGE_URL_KEY, val);
+      setSheetsStatus('URL tersimpan');
+      showToast('URL Google Sheets disimpan.');
+    }
+
+    async function tarikDataDariSheets() {
+      const url = getWebAppUrl();
+      if (!url) throw new Error('URL Web App kosong.');
+      setSheetsStatus('Mengambil data...');
+      const res = await fetch(url, { method: 'GET' });
+      if (!res.ok) throw new Error('Gagal ambil data (' + res.status + ')');
+      const data = await res.json();
+      setSheetsStatus('Tersinkron ' + new Date().toLocaleTimeString('id-ID'));
+      return data;
+    }
+
+    async function tarikDanRenderSheets() {
+      try {
+        const data = await tarikDataDariSheets();
+        if (data && Array.isArray(data.journals) && Array.isArray(data.wallets)) {
+          state = data;
+          saveState();
+          renderCurrentPage();
+          showToast('Data Google Sheets dimuat.');
+        } else {
+          showToast('Terhubung ke Sheets (format JSON bukan state penuh).', 'info');
+        }
+      } catch (err) {
+        setSheetsStatus('Gagal tarik data');
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function downloadBackupJsonDariSheets() {
+      let data = state;
+      try {
+        if (getWebAppUrl()) data = await tarikDataDariSheets();
+      } catch (_) {}
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `akundapur-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setSheetsStatus('Backup JSON diunduh');
+      showToast('Backup JSON berhasil diunduh.');
+    }
+
+    async function kirimKeSheets(action, payload) {
+      const url = getWebAppUrl();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: location.protocol === 'file:' ? 'no-cors' : 'cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, ...payload })
+        });
+        setSheetsStatus('Terkirim ' + new Date().toLocaleTimeString('id-ID'));
+      } catch (_) {
+        setSheetsStatus('Gagal kirim (cek akses Web App)');
+      }
+    }
+
     function createEmptyState() {
       return {
-        wallets: [],
-        items: [],          // Bahan Baku, WIP, Barang Jadi
-        sales: [],
-        purchases: [],
-        debtPayments: [],
-        receivableReceipts: [],
-        batches: [],
-        opnames: [],
-        journals: [],       // { id, date, ref, desc, lines: [{ account, walletId?, debit, credit }], meta? }
-        counters: { trx: 1, batch: 1, jrn: 1 }
+        wallets: [], items: [], sales: [], purchases: [],
+        debtPayments: [], receivableReceipts: [], batches: [], opnames: [],
+        journals: [], counters: { trx: 1, batch: 1, jrn: 1 }
       };
+    }
+
+    function addJournalDirect(s, date, ref, desc, lines) {
+      const id = 'JRN-' + String(s.counters.jrn++).padStart(4, '0');
+      s.journals.push({ id, date, ref, desc, lines });
     }
 
     function createSeedState() {
       const s = createEmptyState();
-      // Multi-dompet
       s.wallets = [
         { id: 'W-KAS', name: 'Kas Utama', initial: 0 },
         { id: 'W-BANK', name: 'Rekening Bank', initial: 0 },
@@ -336,8 +324,6 @@
         { id: 'W-OVH', name: 'Dompet Dana Overhead', initial: 0 },
         { id: 'W-TAB', name: 'Dompet Tabungan Usaha', initial: 0 }
       ];
-
-      // Master Barang
       s.items = [
         { code: 'BB-01', name: 'Tepung Terigu', category: 'BAHAN_BAKU', unit: 'kg', qty: 0, avgCost: 15000 },
         { code: 'BB-02', name: 'Telur Ayam', category: 'BAHAN_BAKU', unit: 'kg', qty: 0, avgCost: 28000 },
@@ -345,8 +331,6 @@
         { code: 'BB-04', name: 'Keju & Mayo', category: 'BAHAN_BAKU', unit: 'pack', qty: 0, avgCost: 35000 },
         { code: 'BJ-01', name: 'Risoles Mayo', category: 'BARANG_JADI', unit: 'pcs', qty: 0, avgCost: 0 }
       ];
-
-      // 1. Setoran Modal Awal Rp 2.500.000
       addJournalDirect(s, '2026-12-10', 'MOD-001', 'Setoran modal awal usaha', [
         { account: '101', walletId: 'W-KAS', debit: 500000, credit: 0 },
         { account: '101', walletId: 'W-BANK', debit: 1500000, credit: 0 },
@@ -354,8 +338,6 @@
         { account: '101', walletId: 'W-TAB', debit: 200000, credit: 0 },
         { account: '301', debit: 0, credit: 2500000 }
       ]);
-
-      // 2. Pembelian Bahan Baku Tunai (Rp 118.000) & Kredit (Rp 80.000)
       const p1 = { id: 'PB-001', date: '2026-12-12', supplier: 'Toko Sembako Jaya', itemCode: 'BB-01', qty: 4, unit: 'kg', price: 15000, total: 60000, method: 'TUNAI', walletId: 'W-KAS', target: 'UMUM', paid: 60000, status: 'LUNAS' };
       const p2 = { id: 'PB-002', date: '2026-12-12', supplier: 'Toko Sembako Jaya', itemCode: 'BB-02', qty: 2, unit: 'kg', price: 28000, total: 56000, method: 'TUNAI', walletId: 'W-KAS', target: 'UMUM', paid: 56000, status: 'LUNAS' };
       const p3 = { id: 'PB-003', date: '2026-12-14', supplier: 'Agen Susu Bandung', itemCode: 'BB-03', qty: 4, unit: 'liter', price: 20000, total: 80000, method: 'KREDIT', walletId: '', dueDate: '2026-12-28', target: 'UMUM', paid: 0, status: 'BELUM_LUNAS' };
@@ -375,18 +357,9 @@
         { account: '103', itemCode: p3.itemCode, debit: p3.total, credit: 0 },
         { account: '201', party: p3.supplier, debit: 0, credit: p3.total }
       ]);
-
-      // 3. Batch Produksi BATCH-001 (18 Des 2026) — Risoles Mayo
       const b1 = {
-        id: 'BATCH-001',
-        date: '2026-12-18',
-        productCode: 'BJ-01',
-        productName: 'Risoles Mayo',
-        targetQty: 100,
-        actualQty: 100,
-        rejectQty: 5,
-        goodQty: 95,
-        status: 'SELESAI',
+        id: 'BATCH-001', date: '2026-12-18', productCode: 'BJ-01', productName: 'Risoles Mayo',
+        targetQty: 100, actualQty: 100, rejectQty: 5, goodQty: 95, status: 'SELESAI',
         materials: [
           { itemCode: 'BB-01', name: 'Tepung Terigu', qty: 2, unit: 'kg', cost: 15000, total: 30000 },
           { itemCode: 'BB-02', name: 'Telur Ayam', qty: 1, unit: 'kg', cost: 28000, total: 28000 },
@@ -398,65 +371,31 @@
           { desc: 'Kemasan Box & Plastik', amount: 25000, type: 'AKTUAL', walletId: 'W-OVH', paid: true },
           { desc: 'Alokasi Gas, Listrik & Air', amount: 50000, type: 'ESTIMASI', walletId: '', paid: false }
         ],
-        totalCost: 268000,
-        hppPerUnit: Math.round(268000 / 95)
+        totalCost: 268000, hppPerUnit: Math.round(268000 / 95)
       };
       s.batches.push(b1);
-      // Deduct materials & post journals
-      b1.materials.forEach(m => {
-        const it = s.items.find(i => i.code === m.itemCode);
-        it.qty -= m.qty;
-      });
-      addJournalDirect(s, b1.date, b1.id, `Pemakaian bahan baku ${b1.id}`, [
-        { account: '104', debit: 133000, credit: 0 },
-        { account: '103', debit: 0, credit: 133000 }
-      ]);
-      addJournalDirect(s, b1.date, b1.id, `Tenaga kerja langsung ${b1.id}`, [
-        { account: '104', debit: 60000, credit: 0 },
-        { account: '101', walletId: 'W-KAS', debit: 0, credit: 60000 }
-      ]);
-      addJournalDirect(s, b1.date, b1.id, `Overhead aktual (Kemasan) ${b1.id}`, [
-        { account: '104', debit: 25000, credit: 0 },
-        { account: '101', walletId: 'W-OVH', debit: 0, credit: 25000 }
-      ]);
-      addJournalDirect(s, b1.date, b1.id, `Alokasi overhead estimasi (belum dibayar) ${b1.id}`, [
-        { account: '104', debit: 50000, credit: 0 },
-        { account: '202', party: b1.id, debit: 0, credit: 50000 }
-      ]);
-      // Complete production -> move WIP to Barang Jadi
+      b1.materials.forEach(m => { const it = s.items.find(i => i.code === m.itemCode); it.qty -= m.qty; });
+      addJournalDirect(s, b1.date, b1.id, `Pemakaian bahan baku ${b1.id}`, [{ account: '104', debit: 133000, credit: 0 }, { account: '103', debit: 0, credit: 133000 }]);
+      addJournalDirect(s, b1.date, b1.id, `Tenaga kerja langsung ${b1.id}`, [{ account: '104', debit: 60000, credit: 0 }, { account: '101', walletId: 'W-KAS', debit: 0, credit: 60000 }]);
+      addJournalDirect(s, b1.date, b1.id, `Overhead aktual (Kemasan) ${b1.id}`, [{ account: '104', debit: 25000, credit: 0 }, { account: '101', walletId: 'W-OVH', debit: 0, credit: 25000 }]);
+      addJournalDirect(s, b1.date, b1.id, `Alokasi overhead estimasi (belum dibayar) ${b1.id}`, [{ account: '104', debit: 50000, credit: 0 }, { account: '202', party: b1.id, debit: 0, credit: 50000 }]);
       const bj = s.items.find(i => i.code === 'BJ-01');
-      bj.qty = 95;
-      bj.avgCost = b1.totalCost / 95;
-      addJournalDirect(s, b1.date, b1.id, `Selesai produksi ${b1.id} (${b1.goodQty} pcs Risoles Mayo)`, [
-        { account: '105', itemCode: 'BJ-01', debit: b1.totalCost, credit: 0 },
-        { account: '104', debit: 0, credit: b1.totalCost }
-      ]);
-
-      // 4. Penjualan Tunai (50 pcs) & Kredit (20 pcs)
+      bj.qty = 95; bj.avgCost = b1.totalCost / 95;
+      addJournalDirect(s, b1.date, b1.id, `Selesai produksi ${b1.id} (${b1.goodQty} pcs Risoles Mayo)`, [{ account: '105', itemCode: 'BJ-01', debit: b1.totalCost, credit: 0 }, { account: '104', debit: 0, credit: b1.totalCost }]);
       const s1 = { id: 'PJ-001', date: '2026-12-18', customer: 'Bu Rina', itemCode: 'BJ-01', qty: 50, price: 5000, discount: 0, total: 250000, hpp: Math.round(50 * bj.avgCost), method: 'TUNAI', walletId: 'W-KAS', paid: 250000, status: 'LUNAS' };
       const s2 = { id: 'PJ-002', date: '2026-12-18', customer: 'Kafe Kopi Sore', itemCode: 'BJ-01', qty: 20, price: 5000, discount: 10000, total: 90000, hpp: Math.round(20 * bj.avgCost), method: 'KREDIT', walletId: '', dueDate: '2026-12-25', paid: 0, status: 'BELUM_LUNAS' };
       s.sales.push(s1, s2);
       bj.qty -= (s1.qty + s2.qty);
       addJournalDirect(s, s1.date, s1.id, `Penjualan tunai Risoles Mayo ke ${s1.customer}`, [
-        { account: '101', walletId: 'W-KAS', debit: s1.total, credit: 0 },
-        { account: '401', debit: 0, credit: s1.total },
-        { account: '501', debit: s1.hpp, credit: 0 },
-        { account: '105', itemCode: 'BJ-01', debit: 0, credit: s1.hpp }
+        { account: '101', walletId: 'W-KAS', debit: s1.total, credit: 0 }, { account: '401', debit: 0, credit: s1.total },
+        { account: '501', debit: s1.hpp, credit: 0 }, { account: '105', itemCode: 'BJ-01', debit: 0, credit: s1.hpp }
       ]);
       addJournalDirect(s, s2.date, s2.id, `Penjualan kredit Risoles Mayo ke ${s2.customer}`, [
-        { account: '102', party: s2.customer, debit: s2.total, credit: 0 },
-        { account: '401', debit: 0, credit: s2.total },
-        { account: '501', debit: s2.hpp, credit: 0 },
-        { account: '105', itemCode: 'BJ-01', debit: 0, credit: s2.hpp }
+        { account: '102', party: s2.customer, debit: s2.total, credit: 0 }, { account: '401', debit: 0, credit: s2.total },
+        { account: '501', debit: s2.hpp, credit: 0 }, { account: '105', itemCode: 'BJ-01', debit: 0, credit: s2.hpp }
       ]);
-
       s.counters = { trx: 5, batch: 2, jrn: 12 };
       return s;
-    }
-
-    function addJournalDirect(s, date, ref, desc, lines) {
-      const id = 'JRN-' + String(s.counters.jrn++).padStart(4, '0');
-      s.journals.push({ id, date, ref, desc, lines });
     }
 
     let state = loadState();
@@ -472,11 +411,8 @@
     }
 
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        showToast('Gagal menyimpan ke LocalStorage: ' + e.message, 'error');
-      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (e) { showToast('Gagal menyimpan ke LocalStorage: ' + e.message, 'error'); }
       updateBalanceBadge();
     }
 
@@ -492,27 +428,20 @@
       const rows = lines.map(l => {
         const acc = COA.find(c => c.code === l.account);
         return {
-          no_jurnal: id,
-          tanggal: date,
-          no_trx: ref,
-          kode_akun: l.account,
-          nama_akun: acc ? acc.name : l.account,
-          keterangan: desc,
-          debit: Number(l.debit) || 0,
-          kredit: Number(l.credit) || 0
+          no_jurnal: id, tanggal: date, no_trx: ref, kode_akun: l.account,
+          nama_akun: acc ? acc.name : l.account, keterangan: desc,
+          debit: Number(l.debit) || 0, kredit: Number(l.credit) || 0
         };
       });
-      kirimKeSheets('append_jurnal', { rows }).catch(() => {});
+      kirimKeSheets('append_jurnal', { rows });
       return true;
     }
 
-    // =========================================================================
-    // 3. ACCOUNTING CALCULATIONS ENGINE
-    // =========================================================================
     function getDateFilter() {
-      const start = document.getElementById('filter-start')?.value || '';
-      const end = document.getElementById('filter-end')?.value || '';
-      return { start, end };
+      return {
+        start: document.getElementById('filter-start')?.value || '',
+        end: document.getElementById('filter-end')?.value || ''
+      };
     }
 
     function inRange(dateStr) {
@@ -529,12 +458,7 @@
       let d = 0, k = 0;
       state.journals.forEach(j => {
         if (upToEndOnly && end && j.date > end) return;
-        j.lines.forEach(l => {
-          if (l.account === code) {
-            d += Number(l.debit) || 0;
-            k += Number(l.credit) || 0;
-          }
-        });
+        j.lines.forEach(l => { if (l.account === code) { d += Number(l.debit)||0; k += Number(l.credit)||0; } });
       });
       return coa.normal === 'D' ? (d - k) : (k - d);
     }
@@ -545,12 +469,7 @@
       let d = 0, k = 0;
       state.journals.forEach(j => {
         if (!inRange(j.date)) return;
-        j.lines.forEach(l => {
-          if (l.account === code) {
-            d += Number(l.debit) || 0;
-            k += Number(l.credit) || 0;
-          }
-        });
+        j.lines.forEach(l => { if (l.account === code) { d += Number(l.debit)||0; k += Number(l.credit)||0; } });
       });
       return coa.normal === 'D' ? (d - k) : (k - d);
     }
@@ -561,17 +480,12 @@
       state.journals.forEach(j => {
         j.lines.forEach(l => {
           if (l.account === '101' && l.walletId === walletId) {
-            masuk += Number(l.debit) || 0;
-            keluar += Number(l.credit) || 0;
+            masuk += Number(l.debit)||0; keluar += Number(l.credit)||0;
           }
         });
       });
-      const initial = w ? (Number(w.initial) || 0) : 0;
+      const initial = w ? (Number(w.initial)||0) : 0;
       return { initial, masuk, keluar, balance: initial + masuk - keluar };
-    }
-
-    function getTotalWalletsBalance() {
-      return state.wallets.reduce((sum, w) => sum + getWalletStats(w.id).balance, 0);
     }
 
     function computeFinancialSummary() {
@@ -585,25 +499,12 @@
       const selisihOpname = getAccountPeriodMovement('504');
       const selisihOvh = getAccountPeriodMovement('505');
       const labaBersih = labaKotor - bebanOps - bebanAdm - selisihOpname - selisihOvh;
-
-      // Neraca (cumulative)
-      const kas = getAccountBalance('101');
-      const piutang = getAccountBalance('102');
-      const bb = getAccountBalance('103');
-      const wip = getAccountBalance('104');
-      const bj = getAccountBalance('105');
-      const asetTetap = getAccountBalance('106');
-      const akumPeny = getAccountBalance('107');
+      const kas = getAccountBalance('101'), piutang = getAccountBalance('102'), bb = getAccountBalance('103');
+      const wip = getAccountBalance('104'), bj = getAccountBalance('105'), asetTetap = getAccountBalance('106'), akumPeny = getAccountBalance('107');
       const totalAset = kas + piutang + bb + wip + bj + asetTetap - akumPeny;
-
-      const utangUsaha = getAccountBalance('201');
-      const utangOvh = getAccountBalance('202');
+      const utangUsaha = getAccountBalance('201'), utangOvh = getAccountBalance('202');
       const totalLiabilitas = utangUsaha + utangOvh;
-
-      const modal = getAccountBalance('301');
-      const prive = getAccountBalance('302');
-      const saldoLabaAwal = getAccountBalance('303');
-      // Cumulative net income up to filter end
+      const modal = getAccountBalance('301'), prive = getAccountBalance('302'), saldoLabaAwal = getAccountBalance('303');
       const { end } = getDateFilter();
       const cumIncome = (code) => {
         const coa = COA.find(c => c.code === code);
@@ -616,39 +517,20 @@
       };
       const labaBerjalan = (cumIncome('401') - cumIncome('402')) - (cumIncome('501') + cumIncome('502') + cumIncome('503') + cumIncome('504') + cumIncome('505'));
       const totalEkuitas = modal - prive + saldoLabaAwal + labaBerjalan;
-
       const isBalanced = Math.abs(totalAset - (totalLiabilitas + totalEkuitas)) < 1;
-
-      return {
-        penjualan, retur, penjualanBersih, hpp, labaKotor, bebanOps, bebanAdm, selisihOpname, selisihOvh, labaBersih,
-        kas, piutang, bb, wip, bj, asetTetap, akumPeny, totalAset,
-        utangUsaha, utangOvh, totalLiabilitas,
-        modal, prive, saldoLabaAwal, labaBerjalan, totalEkuitas, isBalanced
-      };
+      return { penjualan, retur, penjualanBersih, hpp, labaKotor, bebanOps, bebanAdm, selisihOpname, selisihOvh, labaBersih, kas, piutang, bb, wip, bj, asetTetap, akumPeny, totalAset, utangUsaha, utangOvh, totalLiabilitas, modal, prive, saldoLabaAwal, labaBerjalan, totalEkuitas, isBalanced };
     }
 
     function updateBalanceBadge() {
       const sum = computeFinancialSummary();
       const el = document.getElementById('sidebar-balance-badge');
       if (!el) return;
-      if (sum.isBalanced) {
-        el.textContent = 'Seimbang';
-        el.className = 'px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-300 font-medium';
-      } else {
-        el.textContent = 'Tidak Seimbang';
-        el.className = 'px-2 py-0.5 rounded bg-red-900/60 text-red-300 font-medium';
-      }
+      el.textContent = sum.isBalanced ? 'Seimbang' : 'Tidak Seimbang';
+      el.className = sum.isBalanced ? 'px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-300 font-medium' : 'px-2 py-0.5 rounded bg-red-900/60 text-red-300 font-medium';
     }
 
-    // =========================================================================
-    // 4. NAVIGATION & MODAL HELPERS
-    // =========================================================================
-    let currentPage = 'dashboard';
-    let trxTab = 'penjualan';
-    let kartuTab = 'utang';
-    let laporanTab = 'labarugi';
-    let chartCashInstance = null;
-    let chartSalesInstance = null;
+    let currentPage = 'dashboard', trxTab = 'penjualan', kartuTab = 'utang', laporanTab = 'labarugi';
+    let chartCashInstance = null, chartSalesInstance = null;
 
     function toggleSidebar() {
       document.getElementById('sidebar').classList.toggle('-translate-x-full');
@@ -680,14 +562,12 @@
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-body').innerHTML = html;
       const root = document.getElementById('modal-root');
-      root.classList.remove('hidden');
-      root.classList.add('flex');
+      root.classList.remove('hidden'); root.classList.add('flex');
     }
 
     function closeModal() {
       const root = document.getElementById('modal-root');
-      root.classList.add('hidden');
-      root.classList.remove('flex');
+      root.classList.add('hidden'); root.classList.remove('flex');
     }
 
     function openResetModal() {
@@ -701,27 +581,13 @@
       `);
     }
 
-    function resetToSeed() {
-      state = createSeedState();
-      saveState();
-      closeModal();
-      showToast('Data contoh berhasil dimuat ulang.');
-      renderCurrentPage();
-    }
-
-    function clearAllData() {
-      state = createEmptyState();
-      saveState();
-      closeModal();
-      showToast('Seluruh data telah dikosongkan.');
-      renderCurrentPage();
-    }
+    function resetToSeed() { state = createSeedState(); saveState(); closeModal(); showToast('Data contoh dimuat ulang.'); renderCurrentPage(); }
+    function clearAllData() { state = createEmptyState(); saveState(); closeModal(); showToast('Seluruh data dikosongkan.'); renderCurrentPage(); }
 
     function renderCurrentPage() {
       const { start, end } = getDateFilter();
       const pp = document.getElementById('print-period');
       if (pp) pp.textContent = `Periode: ${start ? fmtDate(start) : 'Awal'} s/d ${end ? fmtDate(end) : 'Sekarang'} | Dicetak: ${fmtDate(todayISO())}`;
-
       const c = document.getElementById('page-container');
       if (currentPage === 'dashboard') renderDashboard(c);
       else if (currentPage === 'dompet') renderDompet(c);
@@ -733,23 +599,12 @@
       updateBalanceBadge();
     }
 
-    // =========================================================================
-    // 5. MODULE 1: DASHBOARD
-    // =========================================================================
     function renderDashboard(c) {
       const sum = computeFinancialSummary();
       const totalPembelian = state.purchases.filter(p => inRange(p.date)).reduce((a, b) => a + b.total, 0);
       const ovhAlloc = state.batches.reduce((a, b) => a + b.overhead.reduce((x, o) => x + o.amount, 0), 0);
       const ovhWalletBal = getWalletStats('W-OVH').balance;
-
-      const kpi = (label, val, sub = '', color = 'text-navy-900') => `
-        <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">${label}</div>
-          <div class="text-lg font-bold mt-1 tabular-nums ${color}">${val}</div>
-          ${sub ? `<div class="text-[11px] text-slate-400 mt-1">${sub}</div>` : ''}
-        </div>
-      `;
-
+      const kpi = (label, val, sub = '', color = 'text-navy-900') => `<div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><div class="text-xs font-medium text-slate-500">${label}</div><div class="text-lg font-bold mt-1 tabular-nums ${color}">${val}</div>${sub ? `<div class="text-[11px] text-slate-400 mt-1">${sub}</div>` : ''}</div>`;
       c.innerHTML = `
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
           ${kpi('Total Saldo Dompet', fmtRp(sum.kas), `${state.wallets.length} dompet aktif`)}
@@ -757,94 +612,49 @@
           ${kpi('Total Pembelian', fmtRp(totalPembelian), 'Bahan baku periode ini')}
           ${kpi('Laba / Rugi Bersih', fmtRp(sum.labaBersih), sum.labaBersih >= 0 ? 'Profit' : 'Rugi', sum.labaBersih >= 0 ? 'text-emerald-700' : 'text-red-600')}
         </div>
-
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
           ${kpi('Total Piutang Usaha', fmtRp(sum.piutang), 'Tagihan ke pelanggan')}
           ${kpi('Total Utang Usaha', fmtRp(sum.utangUsaha), 'Kewajiban ke pemasok', 'text-red-600')}
           ${kpi('Total Nilai Persediaan', fmtRp(sum.bb + sum.wip + sum.bj), `BB: ${fmtRp(sum.bb)} | WIP: ${fmtRp(sum.wip)} | BJ: ${fmtRp(sum.bj)}`)}
           ${kpi('Dana Cadangan Overhead', fmtRp(ovhWalletBal), `Dialokasikan: ${fmtRp(ovhAlloc)} | Utang OVH: ${fmtRp(sum.utangOvh)}`)}
         </div>
-
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
-          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm lg:col-span-2">
-            <h3 class="text-sm font-semibold text-navy-900 mb-3">Arus Kas: Pemasukan vs Pengeluaran</h3>
-            <div class="h-60"><canvas id="chartCash"></canvas></div>
-          </div>
-          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <h3 class="text-sm font-semibold text-navy-900 mb-3">Rincian Saldo per Dompet</h3>
-            <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
-              ${state.wallets.map(w => {
-                const st = getWalletStats(w.id);
-                return `
-                  <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                    <span class="text-xs font-medium text-navy-900">${w.name}</span>
-                    <span class="text-xs font-semibold tabular-nums">${fmtRp(st.balance)}</span>
-                  </div>`;
-              }).join('')}
-            </div>
-          </div>
+          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm lg:col-span-2"><h3 class="text-sm font-semibold text-navy-900 mb-3">Arus Kas: Pemasukan vs Pengeluaran</h3><div class="h-60"><canvas id="chartCash"></canvas></div></div>
+          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><h3 class="text-sm font-semibold text-navy-900 mb-3">Rincian Saldo per Dompet</h3><div class="space-y-2 max-h-60 overflow-y-auto pr-1">${state.wallets.map(w => `<div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100"><span class="text-xs font-medium text-navy-900">${w.name}</span><span class="text-xs font-semibold tabular-nums">${fmtRp(getWalletStats(w.id).balance)}</span></div>`).join('')}</div></div>
         </div>
-
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <h3 class="text-sm font-semibold text-navy-900 mb-3">Penjualan vs Laba Kotor</h3>
-            <div class="h-56"><canvas id="chartSales"></canvas></div>
-          </div>
-          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <h3 class="text-sm font-semibold text-navy-900 mb-3">Ringkasan Status Akuntansi</h3>
-            <div class="space-y-2.5 text-xs">
-              <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Aset</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalAset)}</span></div>
-              <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Liabilitas</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalLiabilitas)}</span></div>
-              <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Ekuitas</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalEkuitas)}</span></div>
-              <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">HPP Barang Terjual</span><span class="font-semibold tabular-nums">${fmtRp(sum.hpp)}</span></div>
-              <div class="flex justify-between py-2 rounded-lg px-3 ${sum.isBalanced ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'} font-semibold">
-                <span>Keseimbangan Neraca</span>
-                <span>${sum.isBalanced ? '✓ SEIMBANG' : '⚠️ TIDAK SEIMBANG'}</span>
-              </div>
-            </div>
-          </div>
+          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><h3 class="text-sm font-semibold text-navy-900 mb-3">Penjualan vs Laba Kotor</h3><div class="h-56"><canvas id="chartSales"></canvas></div></div>
+          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><h3 class="text-sm font-semibold text-navy-900 mb-3">Ringkasan Status Akuntansi</h3><div class="space-y-2.5 text-xs"><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Aset</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalAset)}</span></div><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Liabilitas</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalLiabilitas)}</span></div><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Ekuitas</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalEkuitas)}</span></div><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">HPP Barang Terjual</span><span class="font-semibold tabular-nums">${fmtRp(sum.hpp)}</span></div><div class="flex justify-between py-2 rounded-lg px-3 ${sum.isBalanced ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'} font-semibold"><span>Keseimbangan Neraca</span><span>${sum.isBalanced ? '✓ SEIMBANG' : '⚠️ TIDAK SEIMBANG'}</span></div></div></div>
         </div>
       `;
-
-      // Render Charts
       const dates = [...new Set(state.journals.map(j => j.date))].sort();
-      const cashIn = dates.map(d => state.journals.filter(j => j.date === d).reduce((s, j) => s + j.lines.filter(l => l.account === '101').reduce((a, l) => a + l.debit, 0), 0));
-      const cashOut = dates.map(d => state.journals.filter(j => j.date === d).reduce((s, j) => s + j.lines.filter(l => l.account === '101').reduce((a, l) => a + l.credit, 0), 0));
-
       if (chartCashInstance) chartCashInstance.destroy();
       chartCashInstance = new Chart(document.getElementById('chartCash'), {
         type: 'bar',
         data: {
           labels: dates.map(fmtDate),
           datasets: [
-            { label: 'Kas Masuk', data: cashIn, backgroundColor: '#0f172a', borderRadius: 4 },
-            { label: 'Kas Keluar', data: cashOut, backgroundColor: '#94a3b8', borderRadius: 4 }
+            { label: 'Kas Masuk', data: dates.map(d => state.journals.filter(j => j.date === d).reduce((s, j) => s + j.lines.filter(l => l.account === '101').reduce((a, l) => a + l.debit, 0), 0)), backgroundColor: '#0f172a', borderRadius: 4 },
+            { label: 'Kas Keluar', data: dates.map(d => state.journals.filter(j => j.date === d).reduce((s, j) => s + j.lines.filter(l => l.account === '101').reduce((a, l) => a + l.credit, 0), 0)), backgroundColor: '#94a3b8', borderRadius: 4 }
           ]
         },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
       });
-
       const sDates = [...new Set(state.sales.map(s => s.date))].sort();
-      const sTotals = sDates.map(d => state.sales.filter(s => s.date === d).reduce((a, b) => a + b.total, 0));
-      const sGross = sDates.map(d => state.sales.filter(s => s.date === d).reduce((a, b) => a + (b.total - b.hpp), 0));
-
       if (chartSalesInstance) chartSalesInstance.destroy();
       chartSalesInstance = new Chart(document.getElementById('chartSales'), {
         type: 'line',
         data: {
           labels: sDates.length ? sDates.map(fmtDate) : ['Belum ada'],
           datasets: [
-            { label: 'Penjualan', data: sTotals.length ? sTotals : [0], borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.08)', fill: true, tension: 0.3 },
-            { label: 'Laba Kotor', data: sGross.length ? sGross : [0], borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.08)', fill: true, tension: 0.3 }
+            { label: 'Penjualan', data: sDates.length ? sDates.map(d => state.sales.filter(s => s.date === d).reduce((a, b) => a + b.total, 0)) : [0], borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.08)', fill: true, tension: 0.3 },
+            { label: 'Laba Kotor', data: sDates.length ? sDates.map(d => state.sales.filter(s => s.date === d).reduce((a, b) => a + (b.total - b.hpp), 0)) : [0], borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.08)', fill: true, tension: 0.3 }
           ]
         },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
       });
     }
 
-    // =========================================================================
-    // 6. MODULE 2: MANAJEMEN DOMPET & KAS
-    // =========================================================================
     function renderDompet(c) {
       const cashJournals = state.journals.filter(j => j.lines.some(l => l.account === '101') && inRange(j.date)).slice().reverse();
       c.innerHTML = `
@@ -853,836 +663,187 @@
           <button onclick="openTransferModal()" class="px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-900 text-xs font-medium">⇄ Transfer Antar-Dompet</button>
           <button onclick="openCashManualModal()" class="px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-900 text-xs font-medium">± Kas Masuk / Keluar Manual</button>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           ${state.wallets.map(w => {
             const st = getWalletStats(w.id);
-            return `
-              <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
-                <div class="flex items-start justify-between mb-3">
-                  <div>
-                    <div class="text-xs text-slate-400">${w.id}</div>
-                    <div class="font-semibold text-navy-900">${w.name}</div>
-                  </div>
-                  <div class="flex gap-1 no-print">
-                    <button onclick="openWalletModal('${w.id}')" class="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">Edit</button>
-                    <button onclick="deleteWallet('${w.id}')" class="text-xs px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700">Hapus</button>
-                  </div>
-                </div>
-                <div class="text-xl font-bold text-navy-900 tabular-nums mb-3">${fmtRp(st.balance)}</div>
-                <div class="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-slate-100">
-                  <div><span class="text-slate-400 block">Kas Masuk</span><span class="font-medium text-emerald-700 tabular-nums">${fmtRp(st.masuk)}</span></div>
-                  <div><span class="text-slate-400 block">Kas Keluar</span><span class="font-medium text-red-600 tabular-nums">${fmtRp(st.keluar)}</span></div>
-                </div>
-              </div>`;
+            return `<div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between"><div class="flex items-start justify-between mb-3"><div><div class="text-xs text-slate-400">${w.id}</div><div class="font-semibold text-navy-900">${w.name}</div></div><div class="flex gap-1 no-print"><button onclick="openWalletModal('${w.id}')" class="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">Edit</button><button onclick="deleteWallet('${w.id}')" class="text-xs px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700">Hapus</button></div></div><div class="text-xl font-bold text-navy-900 tabular-nums mb-3">${fmtRp(st.balance)}</div><div class="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-slate-100"><div><span class="text-slate-400 block">Kas Masuk</span><span class="font-medium text-emerald-700 tabular-nums">${fmtRp(st.masuk)}</span></div><div><span class="text-slate-400 block">Kas Keluar</span><span class="font-medium text-red-600 tabular-nums">${fmtRp(st.keluar)}</span></div></div></div>`;
           }).join('')}
         </div>
-
-        <div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="px-4 py-3 border-b border-slate-200 font-semibold text-sm">Riwayat Mutasi Kas & Dompet</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
-                <tr><th class="p-3">Tanggal</th><th class="p-3">No. Jurnal</th><th class="p-3">Keterangan</th><th class="p-3">Dompet</th><th class="p-3 text-right">Masuk</th><th class="p-3 text-right">Keluar</th></tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${cashJournals.map(j => j.lines.filter(l => l.account === '101').map(l => {
-                  const wName = state.wallets.find(w => w.id === l.walletId)?.name || l.walletId || '-';
-                  return `<tr class="hover:bg-slate-50">
-                    <td class="p-3 whitespace-nowrap">${fmtDate(j.date)}</td>
-                    <td class="p-3 whitespace-nowrap font-mono text-slate-500">${j.id}</td>
-                    <td class="p-3">${j.desc}</td>
-                    <td class="p-3 whitespace-nowrap">${wName}</td>
-                    <td class="p-3 text-right tabular-nums text-emerald-700 font-medium">${l.debit ? fmtRp(l.debit) : '-'}</td>
-                    <td class="p-3 text-right tabular-nums text-red-600 font-medium">${l.credit ? fmtRp(l.credit) : '-'}</td>
-                  </tr>`;
-                }).join('')).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada mutasi kas.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm"><div class="px-4 py-3 border-b border-slate-200 font-semibold text-sm">Riwayat Mutasi Kas & Dompet</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b border-slate-200"><tr><th class="p-3">Tanggal</th><th class="p-3">No. Jurnal</th><th class="p-3">Keterangan</th><th class="p-3">Dompet</th><th class="p-3 text-right">Masuk</th><th class="p-3 text-right">Keluar</th></tr></thead><tbody class="divide-y divide-slate-100">${cashJournals.map(j => j.lines.filter(l => l.account === '101').map(l => `<tr class="hover:bg-slate-50"><td class="p-3 whitespace-nowrap">${fmtDate(j.date)}</td><td class="p-3 whitespace-nowrap font-mono text-slate-500">${j.id}</td><td class="p-3">${j.desc}</td><td class="p-3 whitespace-nowrap">${state.wallets.find(w => w.id === l.walletId)?.name || l.walletId || '-'}</td><td class="p-3 text-right tabular-nums text-emerald-700 font-medium">${l.debit ? fmtRp(l.debit) : '-'}</td><td class="p-3 text-right tabular-nums text-red-600 font-medium">${l.credit ? fmtRp(l.credit) : '-'}</td></tr>`).join('')).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada mutasi kas.</td></tr>'}</tbody></table></div></div>
       `;
     }
 
     function openWalletModal(id = '') {
       const w = state.wallets.find(x => x.id === id);
-      openModal(w ? 'Edit Dompet' : 'Tambah Dompet Baru', `
-        <form onsubmit="saveWallet(event, '${id}')" class="space-y-3">
-          <div><label class="block text-xs font-medium mb-1">Nama Dompet</label><input required name="name" value="${w ? w.name : ''}" placeholder="Misal: Bank BCA" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan</button>
-          </div>
-        </form>
-      `);
+      openModal(w ? 'Edit Dompet' : 'Tambah Dompet Baru', `<form onsubmit="saveWallet(event, '${id}')" class="space-y-3"><div><label class="block text-xs font-medium mb-1">Nama Dompet</label><input required name="name" value="${w ? w.name : ''}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan</button></div></form>`);
     }
-
-    function saveWallet(e, id) {
-      e.preventDefault();
-      const name = e.target.name.value.trim();
-      if (id) {
-        const w = state.wallets.find(x => x.id === id);
-        if (w) w.name = name;
-      } else {
-        state.wallets.push({ id: genId('W'), name, initial: 0 });
-      }
-      saveState(); closeModal(); renderDompet(document.getElementById('page-container'));
-      showToast('Dompet berhasil disimpan.');
-    }
-
-    function deleteWallet(id) {
-      if (getWalletStats(id).balance !== 0) return showToast('Saldo dompet harus Rp 0 sebelum dihapus.', 'error');
-      state.wallets = state.wallets.filter(w => w.id !== id);
-      saveState(); renderDompet(document.getElementById('page-container'));
-      showToast('Dompet dihapus.');
-    }
+    function saveWallet(e, id) { e.preventDefault(); const name = e.target.name.value.trim(); if (id) { const w = state.wallets.find(x => x.id === id); if (w) w.name = name; } else { state.wallets.push({ id: genId('W'), name, initial: 0 }); } saveState(); closeModal(); renderDompet(document.getElementById('page-container')); showToast('Dompet disimpan.'); }
+    function deleteWallet(id) { if (getWalletStats(id).balance !== 0) return showToast('Saldo dompet harus Rp 0.', 'error'); state.wallets = state.wallets.filter(w => w.id !== id); saveState(); renderDompet(document.getElementById('page-container')); showToast('Dompet dihapus.'); }
 
     function openTransferModal() {
       const opts = state.wallets.map(w => `<option value="${w.id}">${w.name} (${fmtRp(getWalletStats(w.id).balance)})</option>`).join('');
-      openModal('Transfer Antar-Dompet', `
-        <form onsubmit="submitTransfer(event)" class="space-y-3">
-          <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Dari Dompet</label><select name="from" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div>
-          <div><label class="block text-xs font-medium mb-1">Ke Dompet</label><select name="to" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div>
-          <div><label class="block text-xs font-medium mb-1">Nominal (Rp)</label><input type="number" min="1" required name="amount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Keterangan</label><input name="desc" placeholder="Sisihkan dana overhead" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Proses Transfer</button>
-          </div>
-        </form>
-      `);
+      openModal('Transfer Antar-Dompet', `<form onsubmit="submitTransfer(event)" class="space-y-3"><div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Dari Dompet</label><select name="from" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div><div><label class="block text-xs font-medium mb-1">Ke Dompet</label><select name="to" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div><div><label class="block text-xs font-medium mb-1">Nominal (Rp)</label><input type="number" min="1" required name="amount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Keterangan</label><input name="desc" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Proses Transfer</button></div></form>`);
     }
-
     function submitTransfer(e) {
-      e.preventDefault();
-      const f = e.target;
-      if (f.from.value === f.to.value) return showToast('Dompet asal dan tujuan tidak boleh sama.', 'error');
+      e.preventDefault(); const f = e.target; if (f.from.value === f.to.value) return showToast('Dompet tidak boleh sama.', 'error');
       const amt = Number(f.amount.value);
-      const fromName = state.wallets.find(w => w.id === f.from.value)?.name;
-      const toName = state.wallets.find(w => w.id === f.to.value)?.name;
-      postJournal(f.date.value, 'TRF-' + state.counters.trx++, `Transfer ${fromName} → ${toName}${f.desc.value ? ' ('+f.desc.value+')' : ''}`, [
-        { account: '101', walletId: f.to.value, debit: amt, credit: 0 },
-        { account: '101', walletId: f.from.value, debit: 0, credit: amt }
-      ]);
-      saveState(); closeModal(); renderDompet(document.getElementById('page-container'));
-      showToast('Transfer antar-dompet berhasil dicatat.');
+      const fromName = state.wallets.find(w => w.id === f.from.value)?.name, toName = state.wallets.find(w => w.id === f.to.value)?.name;
+      postJournal(f.date.value, 'TRF-' + state.counters.trx++, `Transfer ${fromName} → ${toName}${f.desc.value ? ' ('+f.desc.value+')' : ''}`, [{ account: '101', walletId: f.to.value, debit: amt, credit: 0 }, { account: '101', walletId: f.from.value, debit: 0, credit: amt }]);
+      saveState(); closeModal(); renderDompet(document.getElementById('page-container')); showToast('Transfer dicatat.');
     }
 
     function openCashManualModal() {
       const opts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal('Catat Kas Masuk / Keluar Manual', `
-        <form onsubmit="submitCashManual(event)" class="space-y-3">
-          <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Kategori Transaksi</label>
-            <select name="kind" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
-              <option value="MODAL">Kas Masuk — Setoran Modal Pemilik (301)</option>
-              <option value="PRIVE">Kas Keluar — Prive / Tarik Modal (302)</option>
-              <option value="OPS">Kas Keluar — Beban Operasional (502)</option>
-              <option value="ADM">Kas Keluar — Beban Administrasi (503)</option>
-              <option value="OVH_PAY">Kas Keluar — Pembayaran Utang Overhead (202)</option>
-            </select>
-          </div>
-          <div><label class="block text-xs font-medium mb-1">Dompet</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div>
-          <div><label class="block text-xs font-medium mb-1">Nominal (Rp)</label><input type="number" min="1" required name="amount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Keterangan</label><input required name="desc" placeholder="Contoh: Bayar listrik bulan ini" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan Transaksi</button>
-          </div>
-        </form>
-      `);
+      openModal('Catat Kas Masuk / Keluar Manual', `<form onsubmit="submitCashManual(event)" class="space-y-3"><div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Kategori</label><select name="kind" class="w-full px-3 py-2 border border-slate-300 rounded-lg"><option value="MODAL">Kas Masuk — Modal (301)</option><option value="PRIVE">Kas Keluar — Prive (302)</option><option value="OPS">Kas Keluar — Beban Ops (502)</option><option value="ADM">Kas Keluar — Beban Adm (503)</option><option value="OVH_PAY">Kas Keluar — Utang OVH (202)</option></select></div><div><label class="block text-xs font-medium mb-1">Dompet</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div><div><label class="block text-xs font-medium mb-1">Nominal (Rp)</label><input type="number" min="1" required name="amount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Keterangan</label><input required name="desc" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan</button></div></form>`);
     }
-
     function submitCashManual(e) {
-      e.preventDefault();
-      const f = e.target;
-      const amt = Number(f.amount.value);
-      const ref = 'KM-' + state.counters.trx++;
-      let lines = [];
-      if (f.kind.value === 'MODAL') lines = [{ account: '101', walletId: f.walletId.value, debit: amt, credit: 0 }, { account: '301', debit: 0, credit: amt }];
-      else if (f.kind.value === 'PRIVE') lines = [{ account: '302', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }];
-      else if (f.kind.value === 'OPS') lines = [{ account: '502', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }];
-      else if (f.kind.value === 'ADM') lines = [{ account: '503', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }];
-      else if (f.kind.value === 'OVH_PAY') lines = [{ account: '202', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }];
-
-      postJournal(f.date.value, ref, f.desc.value, lines);
-      saveState(); closeModal(); renderDompet(document.getElementById('page-container'));
-      showToast('Transaksi kas manual berhasil dicatat.');
+      e.preventDefault(); const f = e.target; const amt = Number(f.amount.value); const ref = 'KM-' + state.counters.trx++;
+      const map = {
+        MODAL: [{ account: '101', walletId: f.walletId.value, debit: amt, credit: 0 }, { account: '301', debit: 0, credit: amt }],
+        PRIVE: [{ account: '302', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }],
+        OPS: [{ account: '502', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }],
+        ADM: [{ account: '503', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }],
+        OVH_PAY: [{ account: '202', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }]
+      };
+      postJournal(f.date.value, ref, f.desc.value, map[f.kind.value]);
+      saveState(); closeModal(); renderDompet(document.getElementById('page-container')); showToast('Transaksi kas dicatat.');
     }
 
-    // =========================================================================
-    // 7. MODULE 3: TRANSAKSI (PENJUALAN, PEMBELIAN, UTANG, PIUTANG)
-    // =========================================================================
     function renderTransaksi(c) {
       const tabBtn = (k, label) => `<button onclick="trxTab='${k}';renderTransaksi(document.getElementById('page-container'))" class="px-4 py-2 text-xs font-medium rounded-t-lg border-b-2 transition ${trxTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500 hover:text-navy-900'}">${label}</button>`;
       let body = '';
       if (trxTab === 'penjualan') {
-        body = `
-          <div class="p-4 border-b border-slate-200 flex justify-between items-center no-print">
-            <span class="text-sm font-semibold">Daftar Penjualan</span>
-            <button onclick="openSaleModal()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Catat Penjualan</button>
-          </div>
-          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Pelanggan</th><th class="p-3">Produk</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Total</th><th class="p-3 text-right">HPP</th><th class="p-3">Status</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
-              ${state.sales.filter(s => inRange(s.date)).map(s => `<tr>
-                <td class="p-3 whitespace-nowrap">${fmtDate(s.date)}</td>
-                <td class="p-3 font-mono">${s.id}</td>
-                <td class="p-3">${s.customer}</td>
-                <td class="p-3">${state.items.find(i=>i.code===s.itemCode)?.name || s.itemCode}</td>
-                <td class="p-3 text-right tabular-nums">${s.qty}</td>
-                <td class="p-3 text-right tabular-nums font-medium">${fmtRp(s.total)}</td>
-                <td class="p-3 text-right tabular-nums text-slate-500">${fmtRp(s.hpp)}</td>
-                <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${s.status==='LUNAS'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${s.status}</span></td>
-              </tr>`).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada penjualan.</td></tr>'}
-            </tbody>
-          </table></div>`;
+        body = `<div class="p-4 border-b border-slate-200 flex justify-between items-center no-print"><span class="text-sm font-semibold">Daftar Penjualan</span><button onclick="openSaleModal()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Catat Penjualan</button></div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Pelanggan</th><th class="p-3">Produk</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Total</th><th class="p-3 text-right">HPP</th><th class="p-3">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${state.sales.filter(s => inRange(s.date)).map(s => `<tr><td class="p-3 whitespace-nowrap">${fmtDate(s.date)}</td><td class="p-3 font-mono">${s.id}</td><td class="p-3">${s.customer}</td><td class="p-3">${state.items.find(i=>i.code===s.itemCode)?.name || s.itemCode}</td><td class="p-3 text-right tabular-nums">${s.qty}</td><td class="p-3 text-right tabular-nums font-medium">${fmtRp(s.total)}</td><td class="p-3 text-right tabular-nums text-slate-500">${fmtRp(s.hpp)}</td><td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${s.status==='LUNAS'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${s.status}</span></td></tr>`).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada penjualan.</td></tr>'}</tbody></table></div>`;
       } else if (trxTab === 'pembelian') {
-        body = `
-          <div class="p-4 border-b border-slate-200 flex justify-between items-center no-print">
-            <span class="text-sm font-semibold">Daftar Pembelian Bahan Baku</span>
-            <button onclick="openPurchaseModal()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Catat Pembelian</button>
-          </div>
-          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Pemasok</th><th class="p-3">Bahan Baku</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Total</th><th class="p-3">Status</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
-              ${state.purchases.filter(p => inRange(p.date)).map(p => `<tr>
-                <td class="p-3 whitespace-nowrap">${fmtDate(p.date)}</td>
-                <td class="p-3 font-mono">${p.id}</td>
-                <td class="p-3">${p.supplier}</td>
-                <td class="p-3">${state.items.find(i=>i.code===p.itemCode)?.name || p.itemCode}</td>
-                <td class="p-3 text-right tabular-nums">${p.qty} ${p.unit}</td>
-                <td class="p-3 text-right tabular-nums font-medium">${fmtRp(p.total)}</td>
-                <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${p.status==='LUNAS'?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-800'}">${p.status}</span></td>
-              </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada pembelian.</td></tr>'}
-            </tbody>
-          </table></div>`;
+        body = `<div class="p-4 border-b border-slate-200 flex justify-between items-center no-print"><span class="text-sm font-semibold">Daftar Pembelian Bahan Baku</span><button onclick="openPurchaseModal()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Catat Pembelian</button></div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Pemasok</th><th class="p-3">Bahan Baku</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Total</th><th class="p-3">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${state.purchases.filter(p => inRange(p.date)).map(p => `<tr><td class="p-3 whitespace-nowrap">${fmtDate(p.date)}</td><td class="p-3 font-mono">${p.id}</td><td class="p-3">${p.supplier}</td><td class="p-3">${state.items.find(i=>i.code===p.itemCode)?.name || p.itemCode}</td><td class="p-3 text-right tabular-nums">${p.qty} ${p.unit}</td><td class="p-3 text-right tabular-nums font-medium">${fmtRp(p.total)}</td><td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${p.status==='LUNAS'?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-800'}">${p.status}</span></td></tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada pembelian.</td></tr>'}</tbody></table></div>`;
       } else if (trxTab === 'utang') {
         const debts = state.purchases.filter(p => p.method === 'KREDIT');
-        body = `<div class="p-4 border-b border-slate-200 font-semibold text-sm">Daftar Utang Usaha (Pemasok)</div>
-          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Ref</th><th class="p-3">Pemasok</th><th class="p-3">Jatuh Tempo</th><th class="p-3 text-right">Awal</th><th class="p-3 text-right">Dibayar</th><th class="p-3 text-right">Sisa Utang</th><th class="p-3">Aksi</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
-              ${debts.map(d => {
-                const rem = d.total - d.paid;
-                return `<tr>
-                  <td class="p-3 font-mono">${d.id}</td>
-                  <td class="p-3 font-medium">${d.supplier}</td>
-                  <td class="p-3">${fmtDate(d.dueDate)}</td>
-                  <td class="p-3 text-right tabular-nums">${fmtRp(d.total)}</td>
-                  <td class="p-3 text-right tabular-nums">${fmtRp(d.paid)}</td>
-                  <td class="p-3 text-right tabular-nums font-semibold text-red-600">${fmtRp(rem)}</td>
-                  <td class="p-3">${rem > 0 ? `<button onclick="openPayDebtModal('${d.id}')" class="px-2.5 py-1 rounded bg-navy-900 text-white text-[11px]">Bayar</button>` : '<span class="text-emerald-700 font-semibold">LUNAS</span>'}</td>
-                </tr>`;
-              }).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada utang usaha.</td></tr>'}
-            </tbody>
-          </table></div>`;
+        body = `<div class="p-4 border-b border-slate-200 font-semibold text-sm">Daftar Utang Usaha</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Ref</th><th class="p-3">Pemasok</th><th class="p-3">Jatuh Tempo</th><th class="p-3 text-right">Awal</th><th class="p-3 text-right">Dibayar</th><th class="p-3 text-right">Sisa</th><th class="p-3">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${debts.map(d => { const rem = d.total - d.paid; return `<tr><td class="p-3 font-mono">${d.id}</td><td class="p-3 font-medium">${d.supplier}</td><td class="p-3">${fmtDate(d.dueDate)}</td><td class="p-3 text-right tabular-nums">${fmtRp(d.total)}</td><td class="p-3 text-right tabular-nums">${fmtRp(d.paid)}</td><td class="p-3 text-right tabular-nums font-semibold text-red-600">${fmtRp(rem)}</td><td class="p-3">${rem > 0 ? `<button onclick="openPayDebtModal('${d.id}')" class="px-2.5 py-1 rounded bg-navy-900 text-white text-[11px]">Bayar</button>` : '<span class="text-emerald-700 font-semibold">LUNAS</span>'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada utang.</td></tr>'}</tbody></table></div>`;
       } else {
         const recs = state.sales.filter(s => s.method === 'KREDIT');
-        body = `<div class="p-4 border-b border-slate-200 font-semibold text-sm">Daftar Piutang Usaha (Pelanggan)</div>
-          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Ref</th><th class="p-3">Pelanggan</th><th class="p-3">Jatuh Tempo</th><th class="p-3 text-right">Awal</th><th class="p-3 text-right">Diterima</th><th class="p-3 text-right">Sisa Piutang</th><th class="p-3">Aksi</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
-              ${recs.map(r => {
-                const rem = r.total - r.paid;
-                return `<tr>
-                  <td class="p-3 font-mono">${r.id}</td>
-                  <td class="p-3 font-medium">${r.customer}</td>
-                  <td class="p-3">${fmtDate(r.dueDate)}</td>
-                  <td class="p-3 text-right tabular-nums">${fmtRp(r.total)}</td>
-                  <td class="p-3 text-right tabular-nums">${fmtRp(r.paid)}</td>
-                  <td class="p-3 text-right tabular-nums font-semibold text-amber-700">${fmtRp(rem)}</td>
-                  <td class="p-3">${rem > 0 ? `<button onclick="openReceiveModal('${r.id}')" class="px-2.5 py-1 rounded bg-emerald-700 text-white text-[11px]">Terima</button>` : '<span class="text-emerald-700 font-semibold">LUNAS</span>'}</td>
-                </tr>`;
-              }).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada piutang usaha.</td></tr>'}
-            </tbody>
-          </table></div>`;
+        body = `<div class="p-4 border-b border-slate-200 font-semibold text-sm">Daftar Piutang Usaha</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Ref</th><th class="p-3">Pelanggan</th><th class="p-3">Jatuh Tempo</th><th class="p-3 text-right">Awal</th><th class="p-3 text-right">Diterima</th><th class="p-3 text-right">Sisa</th><th class="p-3">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${recs.map(r => { const rem = r.total - r.paid; return `<tr><td class="p-3 font-mono">${r.id}</td><td class="p-3 font-medium">${r.customer}</td><td class="p-3">${fmtDate(r.dueDate)}</td><td class="p-3 text-right tabular-nums">${fmtRp(r.total)}</td><td class="p-3 text-right tabular-nums">${fmtRp(r.paid)}</td><td class="p-3 text-right tabular-nums font-semibold text-amber-700">${fmtRp(rem)}</td><td class="p-3">${rem > 0 ? `<button onclick="openReceiveModal('${r.id}')" class="px-2.5 py-1 rounded bg-emerald-700 text-white text-[11px]">Terima</button>` : '<span class="text-emerald-700 font-semibold">LUNAS</span>'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada piutang.</td></tr>'}</tbody></table></div>`;
       }
-
-      c.innerHTML = `
-        <div class="flex gap-1 border-b border-slate-200 mb-4 no-print overflow-x-auto">
-          ${tabBtn('penjualan','A. Penjualan')}
-          ${tabBtn('pembelian','B. Pembelian')}
-          ${tabBtn('utang','C. Utang')}
-          ${tabBtn('piutang','D. Piutang')}
-        </div>
-        <div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">${body}</div>
-      `;
+      c.innerHTML = `<div class="flex gap-1 border-b border-slate-200 mb-4 no-print overflow-x-auto">${tabBtn('penjualan','A. Penjualan')}${tabBtn('pembelian','B. Pembelian')}${tabBtn('utang','C. Utang')}${tabBtn('piutang','D. Piutang')}</div><div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">${body}</div>`;
     }
 
     function openSaleModal() {
-      const prods = state.items.filter(i => i.category === 'BARANG_JADI');
-      const opts = prods.map(p => `<option value="${p.code}">${p.name} (Stok: ${p.qty} ${p.unit} | HPP: ${fmtRp(p.avgCost)})</option>`).join('');
+      const opts = state.items.filter(i => i.category === 'BARANG_JADI').map(p => `<option value="${p.code}">${p.name} (Stok: ${p.qty} ${p.unit})</option>`).join('');
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal('Catat Penjualan Baru', `
-        <form onsubmit="submitSale(event)" class="space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-            <div><label class="block text-xs font-medium mb-1">Metode</label><select name="method" onchange="this.form.walletId.disabled=this.value==='KREDIT'" class="w-full px-3 py-2 border border-slate-300 rounded-lg"><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit (Piutang)</option></select></div>
-          </div>
-          <div><label class="block text-xs font-medium mb-1">Pelanggan</label><input required name="customer" placeholder="Nama pelanggan" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Produk Jadi</label><select name="itemCode" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div>
-          <div class="grid grid-cols-3 gap-2">
-            <div><label class="block text-xs font-medium mb-1">Qty</label><input type="number" min="1" required name="qty" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-            <div><label class="block text-xs font-medium mb-1">Harga Jual</label><input type="number" min="1" required name="price" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-            <div><label class="block text-xs font-medium mb-1">Diskon</label><input type="number" min="0" value="0" name="discount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          </div>
-          <div><label class="block text-xs font-medium mb-1">Dompet Penerimaan (jika Tunai)</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${wOpts}</select></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan Penjualan</button>
-          </div>
-        </form>
-      `);
+      openModal('Catat Penjualan Baru', `<form onsubmit="submitSale(event)" class="space-y-3"><div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Metode</label><select name="method" onchange="this.form.walletId.disabled=this.value==='KREDIT'" class="w-full px-3 py-2 border border-slate-300 rounded-lg"><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit</option></select></div></div><div><label class="block text-xs font-medium mb-1">Pelanggan</label><input required name="customer" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Produk</label><select name="itemCode" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div><div class="grid grid-cols-3 gap-2"><div><label class="block text-xs font-medium mb-1">Qty</label><input type="number" min="1" required name="qty" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Harga</label><input type="number" min="1" required name="price" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Diskon</label><input type="number" min="0" value="0" name="discount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div></div><div><label class="block text-xs font-medium mb-1">Dompet</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${wOpts}</select></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan</button></div></form>`);
     }
-
     function submitSale(e) {
-      e.preventDefault();
-      const f = e.target;
-      const item = state.items.find(i => i.code === f.itemCode.value);
-      const qty = Number(f.qty.value);
-      if (!item || qty > item.qty) return showToast(`Stok ${item?.name || ''} tidak mencukupi! Tersedia: ${item?.qty || 0}`, 'error');
-      const total = qty * Number(f.price.value) - Number(f.discount.value || 0);
-      const hpp = Math.round(qty * item.avgCost);
-      const id = 'PJ-' + String(state.counters.trx++).padStart(3, '0');
-      const isCash = f.method.value === 'TUNAI';
-      const sale = { id, date: f.date.value, customer: f.customer.value, itemCode: item.code, qty, price: Number(f.price.value), discount: Number(f.discount.value||0), total, hpp, method: f.method.value, walletId: isCash ? f.walletId.value : '', dueDate: isCash ? '' : todayISO(), paid: isCash ? total : 0, status: isCash ? 'LUNAS' : 'BELUM_LUNAS' };
-      state.sales.push(sale);
+      e.preventDefault(); const f = e.target; const item = state.items.find(i => i.code === f.itemCode.value); const qty = Number(f.qty.value);
+      if (!item || qty > item.qty) return showToast('Stok tidak mencukupi!', 'error');
+      const total = qty * Number(f.price.value) - Number(f.discount.value || 0), hpp = Math.round(qty * item.avgCost), id = 'PJ-' + String(state.counters.trx++).padStart(3, '0'), isCash = f.method.value === 'TUNAI';
+      state.sales.push({ id, date: f.date.value, customer: f.customer.value, itemCode: item.code, qty, price: Number(f.price.value), discount: Number(f.discount.value||0), total, hpp, method: f.method.value, walletId: isCash ? f.walletId.value : '', dueDate: isCash ? '' : todayISO(), paid: isCash ? total : 0, status: isCash ? 'LUNAS' : 'BELUM_LUNAS' });
       item.qty -= qty;
-      postJournal(sale.date, id, `Penjualan ${sale.method.toLowerCase()} ${item.name} ke ${sale.customer}`, [
-        { account: isCash ? '101' : '102', walletId: isCash ? sale.walletId : undefined, party: isCash ? undefined : sale.customer, debit: total, credit: 0 },
-        { account: '401', debit: 0, credit: total },
-        { account: '501', debit: hpp, credit: 0 },
-        { account: '105', itemCode: item.code, debit: 0, credit: hpp }
-      ]);
-      saveState(); closeModal(); renderTransaksi(document.getElementById('page-container'));
-      showToast('Penjualan berhasil dicatat & HPP otomatis dijurnal.');
+      postJournal(f.date.value, id, `Penjualan ${item.name} ke ${f.customer.value}`, [{ account: isCash ? '101' : '102', walletId: isCash ? f.walletId.value : undefined, party: isCash ? undefined : f.customer.value, debit: total, credit: 0 }, { account: '401', debit: 0, credit: total }, { account: '501', debit: hpp, credit: 0 }, { account: '105', itemCode: item.code, debit: 0, credit: hpp }]);
+      saveState(); closeModal(); renderTransaksi(document.getElementById('page-container')); showToast('Penjualan dicatat.');
     }
 
     function openPurchaseModal() {
-      const bbs = state.items.filter(i => i.category === 'BAHAN_BAKU');
-      const opts = bbs.map(p => `<option value="${p.code}">${p.name} (${p.unit})</option>`).join('');
+      const opts = state.items.filter(i => i.category === 'BAHAN_BAKU').map(p => `<option value="${p.code}">${p.name} (${p.unit})</option>`).join('');
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal('Catat Pembelian Bahan Baku', `
-        <form onsubmit="submitPurchase(event)" class="space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-            <div><label class="block text-xs font-medium mb-1">Metode</label><select name="method" onchange="this.form.walletId.disabled=this.value==='KREDIT'" class="w-full px-3 py-2 border border-slate-300 rounded-lg"><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit (Utang)</option></select></div>
-          </div>
-          <div><label class="block text-xs font-medium mb-1">Pemasok</label><input required name="supplier" placeholder="Nama toko/pemasok" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Bahan Baku</label><select name="itemCode" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs font-medium mb-1">Kuantitas</label><input type="number" step="0.01" min="0.01" required name="qty" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-            <div><label class="block text-xs font-medium mb-1">Harga Satuan (Rp)</label><input type="number" min="1" required name="price" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          </div>
-          <div><label class="block text-xs font-medium mb-1">Dompet Pembayaran (jika Tunai)</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${wOpts}</select></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan Pembelian</button>
-          </div>
-        </form>
-      `);
+      openModal('Catat Pembelian Bahan Baku', `<form onsubmit="submitPurchase(event)" class="space-y-3"><div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Metode</label><select name="method" onchange="this.form.walletId.disabled=this.value==='KREDIT'" class="w-full px-3 py-2 border border-slate-300 rounded-lg"><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit</option></select></div></div><div><label class="block text-xs font-medium mb-1">Pemasok</label><input required name="supplier" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Bahan Baku</label><select name="itemCode" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div><div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-medium mb-1">Qty</label><input type="number" step="0.01" min="0.01" required name="qty" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div><label class="block text-xs font-medium mb-1">Harga Satuan</label><input type="number" min="1" required name="price" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div></div><div><label class="block text-xs font-medium mb-1">Dompet</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${wOpts}</select></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan</button></div></form>`);
     }
-
     function submitPurchase(e) {
-      e.preventDefault();
-      const f = e.target;
-      const item = state.items.find(i => i.code === f.itemCode.value);
-      const qty = Number(f.qty.value);
-      const price = Number(f.price.value);
-      const total = Math.round(qty * price);
-      const id = 'PB-' + String(state.counters.trx++).padStart(3, '0');
-      const isCash = f.method.value === 'TUNAI';
-      const oldVal = item.qty * item.avgCost;
-      item.qty += qty;
-      item.avgCost = (oldVal + total) / item.qty;
-      const pur = { id, date: f.date.value, supplier: f.supplier.value, itemCode: item.code, qty, unit: item.unit, price, total, method: f.method.value, walletId: isCash ? f.walletId.value : '', dueDate: isCash ? '' : todayISO(), target: 'UMUM', paid: isCash ? total : 0, status: isCash ? 'LUNAS' : 'BELUM_LUNAS' };
-      state.purchases.push(pur);
-      postJournal(pur.date, id, `Pembelian ${pur.method.toLowerCase()} ${item.name} (${pur.supplier})`, [
-        { account: '103', itemCode: item.code, debit: total, credit: 0 },
-        { account: isCash ? '101' : '201', walletId: isCash ? pur.walletId : undefined, party: isCash ? undefined : pur.supplier, debit: 0, credit: total }
-      ]);
-      saveState(); closeModal(); renderTransaksi(document.getElementById('page-container'));
-      showToast('Pembelian bahan baku berhasil dicatat.');
+      e.preventDefault(); const f = e.target; const item = state.items.find(i => i.code === f.itemCode.value); const qty = Number(f.qty.value), price = Number(f.price.value), total = Math.round(qty * price), id = 'PB-' + String(state.counters.trx++).padStart(3, '0'), isCash = f.method.value === 'TUNAI';
+      const oldVal = item.qty * item.avgCost; item.qty += qty; item.avgCost = (oldVal + total) / item.qty;
+      state.purchases.push({ id, date: f.date.value, supplier: f.supplier.value, itemCode: item.code, qty, unit: item.unit, price, total, method: f.method.value, walletId: isCash ? f.walletId.value : '', dueDate: isCash ? '' : todayISO(), target: 'UMUM', paid: isCash ? total : 0, status: isCash ? 'LUNAS' : 'BELUM_LUNAS' });
+      postJournal(f.date.value, id, `Pembelian ${item.name} (${f.supplier.value})`, [{ account: '103', itemCode: item.code, debit: total, credit: 0 }, { account: isCash ? '101' : '201', walletId: isCash ? f.walletId.value : undefined, party: isCash ? undefined : f.supplier.value, debit: 0, credit: total }]);
+      saveState(); closeModal(); renderTransaksi(document.getElementById('page-container')); showToast('Pembelian dicatat.');
     }
 
     function openPayDebtModal(id) {
-      const p = state.purchases.find(x => x.id === id);
-      const rem = p.total - p.paid;
-      const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name} (${fmtRp(getWalletStats(w.id).balance)})</option>`).join('');
-      openModal(`Bayar Utang ${id}`, `
-        <form onsubmit="submitPayDebt(event,'${id}')" class="space-y-3">
-          <div class="text-xs text-slate-500">Pemasok: <b>${p.supplier}</b> | Sisa Utang: <b class="text-red-600">${fmtRp(rem)}</b></div>
-          <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Dompet Pembayaran</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${wOpts}</select></div>
-          <div><label class="block text-xs font-medium mb-1">Nominal Bayar</label><input type="number" min="1" max="${rem}" value="${rem}" required name="amount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Bayar Utang</button>
-          </div>
-        </form>
-      `);
+      const p = state.purchases.find(x => x.id === id); const rem = p.total - p.paid;
+      const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+      openModal(`Bayar Utang ${id}`, `<form onsubmit="submitPayDebt(event,'${id}')" class="space-y-3"><div class="text-xs">Sisa: <b>${fmtRp(rem)}</b></div><div><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"></div><div><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${wOpts}</select></div><div><input type="number" min="1" max="${rem}" value="${rem}" required name="amount" class="w-full px-3 py-2 border rounded-lg"></div><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Bayar</button></div></form>`);
     }
-
-    function submitPayDebt(e, id) {
-      e.preventDefault();
-      const f = e.target;
-      const p = state.purchases.find(x => x.id === id);
-      const amt = Number(f.amount.value);
-      p.paid += amt;
-      if (p.paid >= p.total) p.status = 'LUNAS';
-      postJournal(f.date.value, p.id, `Pembayaran utang ke ${p.supplier}`, [
-        { account: '201', party: p.supplier, debit: amt, credit: 0 },
-        { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }
-      ]);
-      saveState(); closeModal(); renderTransaksi(document.getElementById('page-container'));
-      showToast('Pembayaran utang berhasil dicatat.');
-    }
+    function submitPayDebt(e, id) { e.preventDefault(); const f = e.target; const p = state.purchases.find(x => x.id === id); const amt = Number(f.amount.value); p.paid += amt; if (p.paid >= p.total) p.status = 'LUNAS'; postJournal(f.date.value, p.id, `Bayar utang ${p.supplier}`, [{ account: '201', party: p.supplier, debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }]); saveState(); closeModal(); renderTransaksi(document.getElementById('page-container')); }
 
     function openReceiveModal(id) {
-      const s = state.sales.find(x => x.id === id);
-      const rem = s.total - s.paid;
+      const s = state.sales.find(x => x.id === id); const rem = s.total - s.paid;
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal(`Terima Piutang ${id}`, `
-        <form onsubmit="submitReceive(event,'${id}')" class="space-y-3">
-          <div class="text-xs text-slate-500">Pelanggan: <b>${s.customer}</b> | Sisa Piutang: <b>${fmtRp(rem)}</b></div>
-          <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Dompet Penerimaan</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${wOpts}</select></div>
-          <div><label class="block text-xs font-medium mb-1">Nominal Diterima</label><input type="number" min="1" max="${rem}" value="${rem}" required name="amount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white font-medium">Terima Pembayaran</button>
-          </div>
-        </form>
-      `);
+      openModal(`Terima Piutang ${id}`, `<form onsubmit="submitReceive(event,'${id}')" class="space-y-3"><div class="text-xs">Sisa: <b>${fmtRp(rem)}</b></div><div><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"></div><div><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${wOpts}</select></div><div><input type="number" min="1" max="${rem}" value="${rem}" required name="amount" class="w-full px-3 py-2 border rounded-lg"></div><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-emerald-700 text-white rounded-lg">Terima</button></div></form>`);
     }
+    function submitReceive(e, id) { e.preventDefault(); const f = e.target; const s = state.sales.find(x => x.id === id); const amt = Number(f.amount.value); s.paid += amt; if (s.paid >= s.total) s.status = 'LUNAS'; postJournal(f.date.value, s.id, `Terima piutang ${s.customer}`, [{ account: '101', walletId: f.walletId.value, debit: amt, credit: 0 }, { account: '102', party: s.customer, debit: 0, credit: amt }]); saveState(); closeModal(); renderTransaksi(document.getElementById('page-container')); }
 
-    function submitReceive(e, id) {
-      e.preventDefault();
-      const f = e.target;
-      const s = state.sales.find(x => x.id === id);
-      const amt = Number(f.amount.value);
-      s.paid += amt;
-      if (s.paid >= s.total) s.status = 'LUNAS';
-      postJournal(f.date.value, s.id, `Penerimaan piutang dari ${s.customer}`, [
-        { account: '101', walletId: f.walletId.value, debit: amt, credit: 0 },
-        { account: '102', party: s.customer, debit: 0, credit: amt }
-      ]);
-      saveState(); closeModal(); renderTransaksi(document.getElementById('page-container'));
-      showToast('Penerimaan piutang berhasil dicatat.');
-    }
-
-    // =========================================================================
-    // 8. MODULE 4: PRODUKSI & HPP PER BATCH + DANA CADANGAN OVERHEAD
-    // =========================================================================
     function renderProduksi(c) {
       const ovhAlloc = state.batches.reduce((a, b) => a + b.overhead.reduce((x, o) => x + o.amount, 0), 0);
       const ovhPaid = state.batches.reduce((a, b) => a + b.overhead.filter(o => o.paid).reduce((x, o) => x + o.amount, 0), 0);
-      const ovhDebt = getAccountBalance('202');
-      const ovhWallet = getWalletStats('W-OVH').balance;
-
-      c.innerHTML = `
-        <div class="card bg-navy-900 text-white rounded-xl p-5 mb-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <div>
-              <h3 class="font-semibold text-sm">Panel Khusus Dana Cadangan Overhead</h3>
-              <p class="text-[11px] text-slate-300">Alokasi overhead masuk ke HPP & Utang Overhead (202) tanpa duplikasi beban saat dibayar.</p>
-            </div>
-            <button onclick="openPayOvhModal()" class="no-print px-3.5 py-1.5 rounded-lg bg-white text-navy-900 hover:bg-slate-100 text-xs font-semibold">Bayar Utang Overhead</button>
-          </div>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Total Overhead Dialokasikan</span><span class="font-bold text-sm tabular-nums">${fmtRp(ovhAlloc)}</span></div>
-            <div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Total Sudah Dibayar</span><span class="font-bold text-sm tabular-nums text-emerald-300">${fmtRp(ovhPaid)}</span></div>
-            <div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Utang Overhead Belum Dibayar</span><span class="font-bold text-sm tabular-nums text-amber-300">${fmtRp(ovhDebt)}</span></div>
-            <div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Saldo Dompet Overhead</span><span class="font-bold text-sm tabular-nums">${fmtRp(ovhWallet)}</span></div>
-          </div>
-        </div>
-
-        <div class="flex justify-between items-center mb-3 no-print">
-          <h3 class="font-semibold text-sm text-navy-900">Daftar Batch Produksi</h3>
-          <button onclick="openNewBatchModal()" class="px-3.5 py-2 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Buat Batch Baru</button>
-        </div>
-
-        <div class="space-y-4">
-          ${state.batches.map(b => `
-            <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-              <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-navy-900">${b.id}</span>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${b.status==='SELESAI'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${b.status}</span>
-                  </div>
-                  <div class="text-xs text-slate-500 mt-0.5">${fmtDate(b.date)} · Produk: <b>${b.productName}</b> · Target: ${b.targetQty} | Aktual: ${b.actualQty} | Reject: ${b.rejectQty} | Layak Jual: <b>${b.goodQty}</b></div>
-                </div>
-                <div class="text-right">
-                  <div class="text-xs text-slate-500">Total HPP Produksi</div>
-                  <div class="font-bold text-navy-900 tabular-nums">${fmtRp(b.totalCost)} <span class="text-xs font-normal text-slate-500">(${fmtRp(b.hppPerUnit)}/unit)</span></div>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3 text-xs">
-                <div>
-                  <div class="font-semibold mb-1 text-slate-600">Bahan Baku Terpakai</div>
-                  <ul class="space-y-1">${b.materials.map(m=>`<li class="flex justify-between"><span>${m.name} (${m.qty} ${m.unit})</span><span class="tabular-nums">${fmtRp(m.total)}</span></li>`).join('') || '<li class="text-slate-400">Belum ada</li>'}</ul>
-                </div>
-                <div>
-                  <div class="font-semibold mb-1 text-slate-600">Tenaga Kerja Langsung</div>
-                  <ul class="space-y-1">${b.labor.map(l=>`<li class="flex justify-between"><span>${l.desc}</span><span class="tabular-nums">${fmtRp(l.amount)}</span></li>`).join('') || '<li class="text-slate-400">Belum ada</li>'}</ul>
-                </div>
-                <div>
-                  <div class="font-semibold mb-1 text-slate-600">Overhead Produksi</div>
-                  <ul class="space-y-1">${b.overhead.map(o=>`<li class="flex justify-between"><span>${o.desc} <em class="text-[10px] text-slate-400">(${o.type})</em></span><span class="tabular-nums">${fmtRp(o.amount)}</span></li>`).join('') || '<li class="text-slate-400">Belum ada</li>'}</ul>
-                </div>
-              </div>
-            </div>
-          `).join('') || '<div class="bg-white rounded-xl p-8 text-center text-slate-400 text-xs">Belum ada batch produksi.</div>'}
-        </div>
-      `;
+      c.innerHTML = `<div class="card bg-navy-900 text-white rounded-xl p-5 mb-5 shadow-sm"><div class="flex flex-wrap items-center justify-between gap-3 mb-3"><div><h3 class="font-semibold text-sm">Panel Khusus Dana Cadangan Overhead</h3></div><button onclick="openPayOvhModal()" class="no-print px-3.5 py-1.5 rounded-lg bg-white text-navy-900 text-xs font-semibold">Bayar Utang Overhead</button></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs"><div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Dialokasikan</span><span class="font-bold tabular-nums">${fmtRp(ovhAlloc)}</span></div><div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Dibayar</span><span class="font-bold tabular-nums text-emerald-300">${fmtRp(ovhPaid)}</span></div><div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Utang OVH</span><span class="font-bold tabular-nums text-amber-300">${fmtRp(getAccountBalance('202'))}</span></div><div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Dompet OVH</span><span class="font-bold tabular-nums">${fmtRp(getWalletStats('W-OVH').balance)}</span></div></div></div><div class="flex justify-between items-center mb-3 no-print"><h3 class="font-semibold text-sm">Daftar Batch Produksi</h3><button onclick="openNewBatchModal()" class="px-3.5 py-2 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Buat Batch Baru</button></div><div class="space-y-4">${state.batches.map(b => `<div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><div class="flex flex-wrap justify-between gap-2 pb-3 border-b border-slate-100"><div><b>${b.id}</b> · ${b.productName} · Layak: <b>${b.goodQty}</b></div><div class="font-bold tabular-nums">${fmtRp(b.totalCost)} (${fmtRp(b.hppPerUnit)}/unit)</div></div></div>`).join('')}</div>`;
     }
+    function openPayOvhModal() { const debt = getAccountBalance('202'); if (debt <= 0) return showToast('Tidak ada utang overhead.', 'info'); const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join(''); openModal('Bayar Utang Overhead', `<form onsubmit="submitPayOvh(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${wOpts}</select><input type="number" min="1" max="${debt}" value="${debt}" required name="amount" class="w-full px-3 py-2 border rounded-lg"><input required name="desc" value="Bayar overhead" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Bayar</button></div></form>`); }
+    function submitPayOvh(e) { e.preventDefault(); const f = e.target; const amt = Number(f.amount.value); postJournal(f.date.value, 'OVH-' + state.counters.trx++, f.desc.value, [{ account: '202', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }]); saveState(); closeModal(); renderProduksi(document.getElementById('page-container')); }
+    function openNewBatchModal() { const opts = state.items.filter(i => i.category === 'BARANG_JADI').map(p => `<option value="${p.code}">${p.name}</option>`).join(''); openModal('Buat Batch Produksi', `<form onsubmit="submitNewBatch(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="productCode" class="w-full px-3 py-2 border rounded-lg">${opts}</select><input type="number" min="1" name="targetQty" value="100" class="w-full px-3 py-2 border rounded-lg"><input type="number" min="0" name="rejectQty" value="0" class="w-full px-3 py-2 border rounded-lg"><input type="number" min="0" name="labor" value="50000" class="w-full px-3 py-2 border rounded-lg"><input type="number" min="0" name="ovh" value="40000" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Buat</button></div></form>`); }
+    function submitNewBatch(e) { e.preventDefault(); const f = e.target; const prod = state.items.find(i => i.code === f.productCode.value); const id = 'BATCH-' + String(state.counters.batch++).padStart(3, '0'); const good = Math.max(1, Number(f.targetQty.value) - Number(f.rejectQty.value || 0)); const laborAmt = Number(f.labor.value || 0), ovhAmt = Number(f.ovh.value || 0), totalCost = laborAmt + ovhAmt; state.batches.push({ id, date: f.date.value, productCode: prod.code, productName: prod.name, targetQty: Number(f.targetQty.value), actualQty: Number(f.targetQty.value), rejectQty: Number(f.rejectQty.value || 0), goodQty: good, status: 'SELESAI', materials: [], labor: [], overhead: ovhAmt ? [{ desc: 'OVH', amount: ovhAmt, type: 'ESTIMASI', paid: false }] : [], totalCost, hppPerUnit: Math.round(totalCost / good) }); if (laborAmt > 0) postJournal(f.date.value, id, `Tenaga kerja ${id}`, [{ account: '104', debit: laborAmt, credit: 0 }, { account: '101', walletId: 'W-KAS', debit: 0, credit: laborAmt }]); if (ovhAmt > 0) postJournal(f.date.value, id, `OVH ${id}`, [{ account: '104', debit: ovhAmt, credit: 0 }, { account: '202', party: id, debit: 0, credit: ovhAmt }]); if (totalCost > 0) { const oldVal = prod.qty * prod.avgCost; prod.qty += good; prod.avgCost = (oldVal + totalCost) / prod.qty; postJournal(f.date.value, id, `Selesai ${id}`, [{ account: '105', itemCode: prod.code, debit: totalCost, credit: 0 }, { account: '104', debit: 0, credit: totalCost }]); } saveState(); closeModal(); renderProduksi(document.getElementById('page-container')); }
 
-    function openPayOvhModal() {
-      const debt = getAccountBalance('202');
-      if (debt <= 0) return showToast('Tidak ada utang biaya overhead yang belum dibayar.', 'info');
-      const wOpts = state.wallets.map(w => `<option value="${w.id}" ${w.id==='W-OVH'?'selected':''}>${w.name} (${fmtRp(getWalletStats(w.id).balance)})</option>`).join('');
-      openModal('Bayar Utang Biaya Overhead', `
-        <form onsubmit="submitPayOvh(event)" class="space-y-3">
-          <div class="text-xs text-slate-600">Total Utang Overhead (202): <b class="text-red-600">${fmtRp(debt)}</b><br>Pembayaran ini akan mendebit <b>202 Utang Overhead</b> dan mengkredit dompet tanpa membebankan ulang ke Laba Rugi.</div>
-          <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Dompet Pembayaran</label><select name="walletId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${wOpts}</select></div>
-          <div><label class="block text-xs font-medium mb-1">Nominal Pembayaran</label><input type="number" min="1" max="${debt}" value="${debt}" required name="amount" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Keterangan</label><input required name="desc" value="Pembayaran gas, listrik & air" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Bayar Overhead</button>
-          </div>
-        </form>
-      `);
-    }
+    function renderPersediaan(c) { c.innerHTML = `<div class="flex justify-between items-center mb-4 no-print"><h3 class="font-semibold text-sm">Daftar Persediaan</h3><div class="flex gap-2"><button onclick="openOpnameModal()" class="px-3 py-1.5 rounded-lg border bg-white text-xs">Stock Opname</button><button onclick="openItemModal()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs">+ Barang</button></div></div><div class="card bg-white rounded-xl border overflow-hidden"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Kode</th><th class="p-3">Nama</th><th class="p-3">Kategori</th><th class="p-3 text-right">Stok</th><th class="p-3 text-right">HPP</th><th class="p-3 text-right">Nilai</th></tr></thead><tbody class="divide-y">${state.items.map(i => `<tr><td class="p-3 font-mono">${i.code}</td><td class="p-3">${i.name}</td><td class="p-3">${i.category}</td><td class="p-3 text-right tabular-nums">${i.qty} ${i.unit}</td><td class="p-3 text-right tabular-nums">${fmtRp(i.avgCost)}</td><td class="p-3 text-right tabular-nums">${fmtRp(i.qty * i.avgCost)}</td></tr>`).join('')}</tbody></table></div>`; }
+    function openItemModal() { openModal('Tambah Barang', `<form onsubmit="submitItem(event)" class="space-y-3"><input required name="code" placeholder="BB-05" class="w-full px-3 py-2 border rounded-lg"><select name="category" class="w-full px-3 py-2 border rounded-lg"><option value="BAHAN_BAKU">Bahan Baku</option><option value="BARANG_JADI">Barang Jadi</option></select><input required name="name" placeholder="Nama" class="w-full px-3 py-2 border rounded-lg"><input required name="unit" placeholder="kg/pcs" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Simpan</button></div></form>`); }
+    function submitItem(e) { e.preventDefault(); const f = e.target; state.items.push({ code: f.code.value.trim(), name: f.name.value.trim(), category: f.category.value, unit: f.unit.value.trim(), qty: 0, avgCost: 0 }); saveState(); closeModal(); renderPersediaan(document.getElementById('page-container')); }
+    function openOpnameModal() { const opts = state.items.map(i => `<option value="${i.code}">${i.name} (${i.qty})</option>`).join(''); openModal('Stock Opname', `<form onsubmit="submitOpname(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="code" class="w-full px-3 py-2 border rounded-lg">${opts}</select><input type="number" step="0.01" min="0" required name="physical" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Simpan</button></div></form>`); }
+    function submitOpname(e) { e.preventDefault(); const f = e.target; const item = state.items.find(i => i.code === f.code.value); const diff = Number(f.physical.value) - item.qty; if (diff === 0) { closeModal(); return; } const val = Math.round(Math.abs(diff) * item.avgCost); const acc = item.category === 'BAHAN_BAKU' ? '103' : '105'; item.qty = Number(f.physical.value); postJournal(f.date.value, 'OPN-' + state.counters.trx++, `Opname ${item.name}`, diff < 0 ? [{ account: '504', debit: val, credit: 0 }, { account: acc, itemCode: item.code, debit: 0, credit: val }] : [{ account: acc, itemCode: item.code, debit: val, credit: 0 }, { account: '504', debit: 0, credit: val }]); saveState(); closeModal(); renderPersediaan(document.getElementById('page-container')); }
 
-    function submitPayOvh(e) {
-      e.preventDefault();
-      const f = e.target;
-      const amt = Number(f.amount.value);
-      postJournal(f.date.value, 'OVH-' + state.counters.trx++, f.desc.value, [
-        { account: '202', debit: amt, credit: 0 },
-        { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }
-      ]);
-      saveState(); closeModal(); renderProduksi(document.getElementById('page-container'));
-      showToast('Pembayaran utang overhead berhasil dicatat.');
-    }
-
-    function openNewBatchModal() {
-      const prods = state.items.filter(i => i.category === 'BARANG_JADI');
-      const pOpts = prods.map(p => `<option value="${p.code}">${p.name}</option>`).join('');
-      openModal('Buat Batch Produksi Baru', `
-        <form onsubmit="submitNewBatch(event)" class="space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-            <div><label class="block text-xs font-medium mb-1">Produk Jadi</label><select name="productCode" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${pOpts}</select></div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs font-medium mb-1">Target Qty</label><input type="number" min="1" required name="targetQty" value="100" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-            <div><label class="block text-xs font-medium mb-1">Reject Qty</label><input type="number" min="0" name="rejectQty" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          </div>
-          <div><label class="block text-xs font-medium mb-1">Tenaga Kerja Langsung (Rp, Tunai Kas Utama)</label><input type="number" min="0" name="labor" value="50000" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Alokasi Overhead Estimasi (Rp, Belum Dibayar)</label><input type="number" min="0" name="ovh" value="40000" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Buat & Selesaikan Batch</button>
-          </div>
-        </form>
-      `);
-    }
-
-    function submitNewBatch(e) {
-      e.preventDefault();
-      const f = e.target;
-      const prod = state.items.find(i => i.code === f.productCode.value);
-      const id = 'BATCH-' + String(state.counters.batch++).padStart(3, '0');
-      const target = Number(f.targetQty.value);
-      const reject = Number(f.rejectQty.value || 0);
-      const good = Math.max(1, target - reject);
-      const laborAmt = Number(f.labor.value || 0);
-      const ovhAmt = Number(f.ovh.value || 0);
-      const totalCost = laborAmt + ovhAmt;
-      const b = {
-        id, date: f.date.value, productCode: prod.code, productName: prod.name,
-        targetQty: target, actualQty: target, rejectQty: reject, goodQty: good, status: 'SELESAI',
-        materials: [],
-        labor: laborAmt ? [{ desc: 'Upah Produksi', amount: laborAmt, paid: true, walletId: 'W-KAS' }] : [],
-        overhead: ovhAmt ? [{ desc: 'Alokasi Overhead Batch', amount: ovhAmt, type: 'ESTIMASI', paid: false }] : [],
-        totalCost, hppPerUnit: Math.round(totalCost / good)
-      };
-      state.batches.push(b);
-      if (laborAmt > 0) postJournal(b.date, id, `Tenaga kerja langsung ${id}`, [{ account: '104', debit: laborAmt, credit: 0 }, { account: '101', walletId: 'W-KAS', debit: 0, credit: laborAmt }]);
-      if (ovhAmt > 0) postJournal(b.date, id, `Alokasi overhead estimasi ${id}`, [{ account: '104', debit: ovhAmt, credit: 0 }, { account: '202', party: id, debit: 0, credit: ovhAmt }]);
-      if (totalCost > 0) {
-        const oldVal = prod.qty * prod.avgCost;
-        prod.qty += good;
-        prod.avgCost = (oldVal + totalCost) / prod.qty;
-        postJournal(b.date, id, `Selesai produksi ${id} (${good} ${prod.unit})`, [{ account: '105', itemCode: prod.code, debit: totalCost, credit: 0 }, { account: '104', debit: 0, credit: totalCost }]);
-      }
-      saveState(); closeModal(); renderProduksi(document.getElementById('page-container'));
-      showToast(`${id} berhasil dibuat & dipindahkan ke Barang Jadi.`);
-    }
-
-    // =========================================================================
-    // 9. MODULE 5: PERSEDIAAN & STOCK OPNAME
-    // =========================================================================
-    function renderPersediaan(c) {
-      c.innerHTML = `
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-4 no-print">
-          <h3 class="font-semibold text-sm">Daftar Persediaan (Bahan Baku, WIP & Barang Jadi)</h3>
-          <div class="flex gap-2">
-            <button onclick="openOpnameModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium">Stock Opname</button>
-            <button onclick="openItemModal()" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Tambah Barang</button>
-          </div>
-        </div>
-        <div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Kode</th><th class="p-3">Nama Barang</th><th class="p-3">Kategori</th><th class="p-3 text-right">Stok Akhir</th><th class="p-3 text-right">HPP / Unit</th><th class="p-3 text-right">Nilai Persediaan</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
-              ${state.items.map(i => `<tr>
-                <td class="p-3 font-mono">${i.code}</td>
-                <td class="p-3 font-medium">${i.name}</td>
-                <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-medium">${i.category.replace('_',' ')}</span></td>
-                <td class="p-3 text-right tabular-nums font-semibold">${i.qty} ${i.unit}</td>
-                <td class="p-3 text-right tabular-nums">${fmtRp(i.avgCost)}</td>
-                <td class="p-3 text-right tabular-nums font-semibold">${fmtRp(i.qty * i.avgCost)}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table></div>
-        </div>
-      `;
-    }
-
-    function openItemModal() {
-      openModal('Tambah Master Barang', `
-        <form onsubmit="submitItem(event)" class="space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs font-medium mb-1">Kode</label><input required name="code" placeholder="BB-05" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-            <div><label class="block text-xs font-medium mb-1">Kategori</label><select name="category" class="w-full px-3 py-2 border border-slate-300 rounded-lg"><option value="BAHAN_BAKU">Bahan Baku</option><option value="BARANG_JADI">Barang Jadi</option></select></div>
-          </div>
-          <div><label class="block text-xs font-medium mb-1">Nama Barang</label><input required name="name" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Satuan</label><input required name="unit" placeholder="kg / pcs / liter" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan</button>
-          </div>
-        </form>
-      `);
-    }
-
-    function submitItem(e) {
-      e.preventDefault();
-      const f = e.target;
-      state.items.push({ code: f.code.value.trim(), name: f.name.value.trim(), category: f.category.value, unit: f.unit.value.trim(), qty: 0, avgCost: 0 });
-      saveState(); closeModal(); renderPersediaan(document.getElementById('page-container'));
-      showToast('Master barang ditambahkan.');
-    }
-
-    function openOpnameModal() {
-      const opts = state.items.map(i => `<option value="${i.code}">${i.name} (Sistem: ${i.qty} ${i.unit})</option>`).join('');
-      openModal('Stock Opname & Penyesuaian', `
-        <form onsubmit="submitOpname(event)" class="space-y-3">
-          <div><label class="block text-xs font-medium mb-1">Tanggal</label><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Barang</label><select name="code" class="w-full px-3 py-2 border border-slate-300 rounded-lg">${opts}</select></div>
-          <div><label class="block text-xs font-medium mb-1">Stok Fisik Aktual</label><input type="number" step="0.01" min="0" required name="physical" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div><label class="block text-xs font-medium mb-1">Keterangan</label><input name="desc" placeholder="Selisih perhitungan fisik" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan Penyesuaian</button>
-          </div>
-        </form>
-      `);
-    }
-
-    function submitOpname(e) {
-      e.preventDefault();
-      const f = e.target;
-      const item = state.items.find(i => i.code === f.code.value);
-      const diff = Number(f.physical.value) - item.qty;
-      if (diff === 0) { closeModal(); return showToast('Tidak ada selisih stok.', 'info'); }
-      const val = Math.round(Math.abs(diff) * item.avgCost);
-      const acc = item.category === 'BAHAN_BAKU' ? '103' : '105';
-      item.qty = Number(f.physical.value);
-      if (diff < 0) postJournal(f.date.value, 'OPN-' + state.counters.trx++, `Stock Opname kurang ${item.name} (${diff})`, [{ account: '504', debit: val, credit: 0 }, { account: acc, itemCode: item.code, debit: 0, credit: val }]);
-      else postJournal(f.date.value, 'OPN-' + state.counters.trx++, `Stock Opname lebih ${item.name} (+${diff})`, [{ account: acc, itemCode: item.code, debit: val, credit: 0 }, { account: '504', debit: 0, credit: val }]);
-      saveState(); closeModal(); renderPersediaan(document.getElementById('page-container'));
-      showToast('Penyesuaian stock opname berhasil dijurnal.');
-    }
-
-    // =========================================================================
-    // 10. MODULE 6: KARTU PEMBANTU
-    // =========================================================================
     function renderKartu(c) {
-      const tabBtn = (k, label) => `<button onclick="kartuTab='${k}';renderKartu(document.getElementById('page-container'))" class="px-4 py-2 text-xs font-medium rounded-t-lg border-b-2 transition ${kartuTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500'}">${label}</button>`;
-      let rows = '';
-      if (kartuTab === 'utang') {
-        rows = state.journals.flatMap(j => j.lines.filter(l => l.account === '201').map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${l.party||'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td></tr>`)).join('');
-      } else if (kartuTab === 'piutang') {
-        rows = state.journals.flatMap(j => j.lines.filter(l => l.account === '102').map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${l.party||'-'}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td></tr>`)).join('');
-      } else {
-        rows = state.journals.flatMap(j => j.lines.filter(l => l.itemCode).map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${state.items.find(i=>i.code===l.itemCode)?.name||l.itemCode}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td></tr>`)).join('');
-      }
-      c.innerHTML = `
-        <div class="flex gap-1 border-b border-slate-200 mb-4 no-print">
-          ${tabBtn('utang','Kartu Utang')}
-          ${tabBtn('piutang','Kartu Piutang')}
-          ${tabBtn('persediaan','Kartu Persediaan')}
-        </div>
-        <div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">Ref</th><th class="p-3">${kartuTab==='persediaan'?'Barang':'Pihak'}</th><th class="p-3 text-right">Penambahan</th><th class="p-3 text-right">Pengurangan</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">${rows || '<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada data kartu pembantu.</td></tr>'}</tbody>
-          </table></div>
-        </div>
-      `;
+      const tabBtn = (k, label) => `<button onclick="kartuTab='${k}';renderKartu(document.getElementById('page-container'))" class="px-4 py-2 text-xs font-medium rounded-t-lg border-b-2 ${kartuTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500'}">${label}</button>`;
+      const rows = kartuTab === 'utang'
+        ? state.journals.flatMap(j => j.lines.filter(l => l.account === '201').map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${l.party||'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td></tr>`)).join('')
+        : kartuTab === 'piutang'
+        ? state.journals.flatMap(j => j.lines.filter(l => l.account === '102').map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${l.party||'-'}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td></tr>`)).join('')
+        : state.journals.flatMap(j => j.lines.filter(l => l.itemCode).map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${state.items.find(i=>i.code===l.itemCode)?.name||l.itemCode}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td></tr>`)).join('');
+      c.innerHTML = `<div class="flex gap-1 border-b mb-4 no-print">${tabBtn('utang','Kartu Utang')}${tabBtn('piutang','Kartu Piutang')}${tabBtn('persediaan','Kartu Persediaan')}</div><div class="card bg-white rounded-xl border overflow-hidden"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">Ref</th><th class="p-3">Keterangan</th><th class="p-3 text-right">Tambah</th><th class="p-3 text-right">Kurang</th></tr></thead><tbody class="divide-y">${rows || '<tr><td colspan="5" class="p-6 text-center text-slate-400">Kosong.</td></tr>'}</tbody></table></div>`;
     }
 
-    // =========================================================================
-    // 11. MODULE 7: LAPORAN KEUANGAN & AKUNTANSI (DOUBLE-ENTRY)
-    // =========================================================================
     function renderLaporan(c) {
       const sum = computeFinancialSummary();
-      const tabBtn = (k, label) => `<button onclick="laporanTab='${k}';renderLaporan(document.getElementById('page-container'))" class="px-3 py-2 text-xs font-medium rounded-t-lg border-b-2 whitespace-nowrap transition ${laporanTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500'}">${label}</button>`;
+      const tabBtn = (k, label) => `<button onclick="laporanTab='${k}';renderLaporan(document.getElementById('page-container'))" class="px-3 py-2 text-xs font-medium rounded-t-lg border-b-2 ${laporanTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500'}">${label}</button>`;
       let body = '';
       if (laporanTab === 'labarugi') {
-        body = `<div class="p-5 max-w-2xl text-xs space-y-2">
-          <h3 class="text-sm font-bold mb-3">Laporan Laba Rugi</h3>
-          <div class="flex justify-between"><span>Penjualan</span><span class="tabular-nums">${fmtRp(sum.penjualan)}</span></div>
-          <div class="flex justify-between text-slate-500"><span>Retur Penjualan</span><span class="tabular-nums">(${fmtRp(sum.retur)})</span></div>
-          <div class="flex justify-between font-semibold border-t pt-1"><span>Penjualan Bersih</span><span class="tabular-nums">${fmtRp(sum.penjualanBersih)}</span></div>
-          <div class="flex justify-between text-red-600"><span>HPP Barang Terjual (501)</span><span class="tabular-nums">(${fmtRp(sum.hpp)})</span></div>
-          <div class="flex justify-between font-bold border-t pt-1 bg-slate-50 p-2 rounded"><span>Laba Kotor</span><span class="tabular-nums">${fmtRp(sum.labaKotor)}</span></div>
-          <div class="flex justify-between"><span>Beban Operasional (502)</span><span class="tabular-nums">${fmtRp(sum.bebanOps)}</span></div>
-          <div class="flex justify-between"><span>Beban Administrasi (503)</span><span class="tabular-nums">${fmtRp(sum.bebanAdm)}</span></div>
-          <div class="flex justify-between"><span>Selisih Stock Opname (504)</span><span class="tabular-nums">${fmtRp(sum.selisihOpname)}</span></div>
-          <div class="flex justify-between"><span>Selisih Overhead (505)</span><span class="tabular-nums">${fmtRp(sum.selisihOvh)}</span></div>
-          <div class="flex justify-between font-bold text-sm border-t-2 border-navy-900 pt-2 ${sum.labaBersih>=0?'text-emerald-700':'text-red-600'}"><span>LABA / (RUGI) BERSIH</span><span class="tabular-nums">${fmtRp(sum.labaBersih)}</span></div>
-        </div>`;
+        body = `<div class="p-5 max-w-2xl text-xs space-y-2"><div class="flex justify-between"><span>Penjualan</span><span class="tabular-nums">${fmtRp(sum.penjualan)}</span></div><div class="flex justify-between"><span>HPP (501)</span><span class="tabular-nums">(${fmtRp(sum.hpp)})</span></div><div class="flex justify-between font-bold border-t pt-2"><span>Laba Bersih</span><span class="tabular-nums">${fmtRp(sum.labaBersih)}</span></div></div>`;
       } else if (laporanTab === 'neraca') {
-        body = `<div class="p-5 text-xs">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-sm font-bold">Neraca (Balance Sheet)</h3>
-            <span class="px-2.5 py-1 rounded font-semibold ${sum.isBalanced?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-800'}">${sum.isBalanced?'SEIMBANG':'TIDAK SEIMBANG'}</span>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="space-y-1.5">
-              <div class="font-bold border-b pb-1">ASET</div>
-              <div class="flex justify-between"><span>101 Kas & Dompet</span><span class="tabular-nums">${fmtRp(sum.kas)}</span></div>
-              <div class="flex justify-between"><span>102 Piutang Usaha</span><span class="tabular-nums">${fmtRp(sum.piutang)}</span></div>
-              <div class="flex justify-between"><span>103 Persediaan Bahan Baku</span><span class="tabular-nums">${fmtRp(sum.bb)}</span></div>
-              <div class="flex justify-between"><span>104 Persediaan WIP</span><span class="tabular-nums">${fmtRp(sum.wip)}</span></div>
-              <div class="flex justify-between"><span>105 Persediaan Barang Jadi</span><span class="tabular-nums">${fmtRp(sum.bj)}</span></div>
-              <div class="flex justify-between font-bold border-t-2 border-navy-900 pt-2 mt-2"><span>TOTAL ASET</span><span class="tabular-nums">${fmtRp(sum.totalAset)}</span></div>
-            </div>
-            <div class="space-y-1.5">
-              <div class="font-bold border-b pb-1">LIABILITAS & EKUITAS</div>
-              <div class="flex justify-between"><span>201 Utang Usaha</span><span class="tabular-nums">${fmtRp(sum.utangUsaha)}</span></div>
-              <div class="flex justify-between"><span>202 Utang Biaya Overhead</span><span class="tabular-nums">${fmtRp(sum.utangOvh)}</span></div>
-              <div class="flex justify-between font-semibold border-t pt-1"><span>Total Liabilitas</span><span class="tabular-nums">${fmtRp(sum.totalLiabilitas)}</span></div>
-              <div class="flex justify-between pt-2"><span>301 Modal Pemilik</span><span class="tabular-nums">${fmtRp(sum.modal)}</span></div>
-              <div class="flex justify-between"><span>302 Prive</span><span class="tabular-nums">(${fmtRp(sum.prive)})</span></div>
-              <div class="flex justify-between"><span>Laba Periode Berjalan</span><span class="tabular-nums">${fmtRp(sum.labaBerjalan)}</span></div>
-              <div class="flex justify-between font-bold border-t-2 border-navy-900 pt-2 mt-2"><span>TOTAL LIABILITAS + EKUITAS</span><span class="tabular-nums">${fmtRp(sum.totalLiabilitas + sum.totalEkuitas)}</span></div>
-            </div>
-          </div>
-        </div>`;
+        body = `<div class="p-5 text-xs grid grid-cols-1 md:grid-cols-2 gap-6"><div><b>ASET: ${fmtRp(sum.totalAset)}</b></div><div><b>LIABILITAS + EKUITAS: ${fmtRp(sum.totalLiabilitas + sum.totalEkuitas)}</b></div></div>`;
       } else if (laporanTab === 'jurnal') {
-        body = `<div class="overflow-x-auto"><table class="w-full text-xs text-left">
-          <thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Akun & Keterangan</th><th class="p-3 text-right">Debit</th><th class="p-3 text-right">Kredit</th></tr></thead>
-          <tbody class="divide-y divide-slate-100">
-            ${state.journals.slice().reverse().map(j => j.lines.map((l, idx) => `<tr>
-              <td class="p-2.5 whitespace-nowrap">${idx===0?fmtDate(j.date):''}</td>
-              <td class="p-2.5 font-mono text-slate-500">${idx===0?j.id:''}</td>
-              <td class="p-2.5 ${l.credit?'pl-8 text-slate-600':''}">${l.account} ${COA.find(x=>x.code===l.account)?.name||''} ${idx===0?`<span class="block text-[10px] text-slate-400">${j.desc}</span>`:''}</td>
-              <td class="p-2.5 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td>
-              <td class="p-2.5 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td>
-            </tr>`).join('')).join('')}
-          </tbody>
-        </table></div>`;
+        body = `<div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Akun</th><th class="p-3 text-right">Debit</th><th class="p-3 text-right">Kredit</th></tr></thead><tbody class="divide-y">${state.journals.slice().reverse().map(j => j.lines.map((l, idx) => `<tr><td class="p-2.5">${idx===0?fmtDate(j.date):''}</td><td class="p-2.5 font-mono">${idx===0?j.id:''}</td><td class="p-2.5">${l.account} ${COA.find(x=>x.code===l.account)?.name||''}</td><td class="p-2.5 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td><td class="p-2.5 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td></tr>`).join('')).join('')}</tbody></table></div>`;
       } else {
-        // Neraca Saldo
         let totD = 0, totK = 0;
-        const rows = COA.map(a => {
-          const bal = getAccountBalance(a.code);
-          const d = (a.normal === 'D' && bal > 0) || (a.normal === 'K' && bal < 0) ? Math.abs(bal) : 0;
-          const k = (a.normal === 'K' && bal > 0) || (a.normal === 'D' && bal < 0) ? Math.abs(bal) : 0;
-          totD += d; totK += k;
-          if (d === 0 && k === 0) return '';
-          return `<tr><td class="p-3 font-mono">${a.code}</td><td class="p-3">${a.name}</td><td class="p-3 text-right tabular-nums">${d?fmtRp(d):'-'}</td><td class="p-3 text-right tabular-nums">${k?fmtRp(k):'-'}</td></tr>`;
-        }).join('');
-        body = `<div class="overflow-x-auto"><table class="w-full text-xs text-left">
-          <thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Kode</th><th class="p-3">Nama Akun</th><th class="p-3 text-right">Debit</th><th class="p-3 text-right">Kredit</th></tr></thead>
-          <tbody class="divide-y divide-slate-100">${rows}</tbody>
-          <tfoot class="bg-slate-50 font-bold border-t-2 border-navy-900"><tr><td colspan="2" class="p-3">TOTAL</td><td class="p-3 text-right tabular-nums">${fmtRp(totD)}</td><td class="p-3 text-right tabular-nums">${fmtRp(totK)}</td></tr></tfoot>
-        </table></div>`;
+        const rows = COA.map(a => { const bal = getAccountBalance(a.code); const d = (a.normal==='D'&&bal>0)||(a.normal==='K'&&bal<0)?Math.abs(bal):0; const k = (a.normal==='K'&&bal>0)||(a.normal==='D'&&bal<0)?Math.abs(bal):0; totD+=d; totK+=k; if(!d&&!k)return''; return `<tr><td class="p-3 font-mono">${a.code}</td><td class="p-3">${a.name}</td><td class="p-3 text-right tabular-nums">${d?fmtRp(d):'-'}</td><td class="p-3 text-right tabular-nums">${k?fmtRp(k):'-'}</td></tr>`; }).join('');
+        body = `<div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Kode</th><th class="p-3">Akun</th><th class="p-3 text-right">Debit</th><th class="p-3 text-right">Kredit</th></tr></thead><tbody class="divide-y">${rows}</tbody><tfoot class="bg-slate-50 font-bold border-t-2"><tr><td colspan="2" class="p-3">TOTAL</td><td class="p-3 text-right tabular-nums">${fmtRp(totD)}</td><td class="p-3 text-right tabular-nums">${fmtRp(totK)}</td></tr></tfoot></table></div>`;
       }
-
-      c.innerHTML = `
-        <div class="flex gap-1 border-b border-slate-200 mb-4 no-print overflow-x-auto">
-          ${tabBtn('labarugi','Laba Rugi')}
-          ${tabBtn('neraca','Neraca')}
-          ${tabBtn('jurnal','Jurnal Umum')}
-          ${tabBtn('neracasaldo','Neraca Saldo')}
-        </div>
-        <div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">${body}</div>
-      `;
+      c.innerHTML = `<div class="flex gap-1 border-b mb-4 no-print">${tabBtn('labarugi','Laba Rugi')}${tabBtn('neraca','Neraca')}${tabBtn('jurnal','Jurnal Umum')}${tabBtn('neracasaldo','Neraca Saldo')}</div><div class="card bg-white rounded-xl border overflow-hidden">${body}</div>`;
     }
 
-    // =========================================================================
-    // 12. BACKUP, RESTORE & CSV EXPORT
-    // =========================================================================
     function backupJSON() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `akundapur-backup-${todayISO()}.json`;
-      a.click();
-      showToast('Backup JSON berhasil diunduh.');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `akundapur-backup-${todayISO()}.json`; a.click();
+      showToast('Backup JSON diunduh.');
     }
 
     function restoreJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+      const file = event.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!parsed.wallets || !parsed.journals) throw new Error('Format file tidak valid.');
-          state = parsed;
-          saveState();
-          renderCurrentPage();
-          showToast('Data berhasil dipulihkan dari JSON.');
-        } catch (err) {
-          showToast('Gagal restore: ' + err.message, 'error');
-        }
+          if (!parsed.wallets || !parsed.journals) throw new Error('Format tidak valid.');
+          state = parsed; saveState(); renderCurrentPage(); showToast('Data dipulihkan.');
+        } catch (err) { showToast('Gagal restore: ' + err.message, 'error'); }
       };
       reader.readAsText(file);
     }
 
     function exportActiveCSV() {
       let csv = 'Tanggal,No Jurnal,Keterangan,Akun,Debit,Kredit\n';
-      state.journals.forEach(j => {
-        j.lines.forEach(l => {
-          csv += `"${j.date}","${j.id}","${j.desc.replace(/"/g,'""')}","${l.account}",${l.debit},${l.credit}\n`;
-        });
-      });
+      state.journals.forEach(j => j.lines.forEach(l => { csv += `"${j.date}","${j.id}","${j.desc.replace(/"/g,'""')}","${l.account}",${l.debit},${l.credit}\n`; }));
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `jurnal-akundapur-${todayISO()}.csv`;
-      a.click();
-      showToast('Laporan Jurnal CSV berhasil diekspor.');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `jurnal-akundapur-${todayISO()}.csv`; a.click();
+      showToast('CSV diekspor.');
     }
 
-    // =========================================================================
-    // 13. INITIALIZE
-    // =========================================================================
-    window.onload = function () {
+    window.addEventListener('DOMContentLoaded', () => {
+      const inp = document.getElementById('webapp-url-input');
+      if (inp) inp.value = getWebAppUrl();
       navigate('dashboard');
-    };
+    });
   </script>
 </body>
 </html>
