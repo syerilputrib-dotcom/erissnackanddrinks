@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AkunDapur — Pembukuan & Akuntansi UMKM Rumahan</title>
+  <title>AkunDapur — ERI'S SNACK & DRINKS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +15,8 @@
         extend: {
           fontFamily: { sans: ['Lexend', 'sans-serif'] },
           colors: {
-            navy: { 950: '#0a0f1d', 900: '#0f172a', 800: '#1e293b', 700: '#334155' },
+            navy: { 950: '#071226', 900: '#0f254a', 800: '#19386b', 700: '#274d8c' },
+            ice: { 50: '#f4f7fb', 100: '#e7eef8', 200: '#cfe0f5' },
             slate: { 500: '#64748b', 400: '#94a3b8', 200: '#e2e8f0', 100: '#f1f5f9', 50: '#f8fafc' }
           }
         }
@@ -23,18 +24,21 @@
     };
   </script>
   <style>
-    body { font-family: 'Lexend', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    body { font-family: 'Lexend', sans-serif; background-color: #f4f7fb; color: #0f254a; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hero-card { background: linear-gradient(135deg, #0f254a 0%, #1d4ed8 100%); }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -15px rgba(15, 37, 74, 0.16); }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
     #sidebar { transition: transform 0.25s ease-in-out; }
-    .nav-item.active { background-color: #1e293b; color: #ffffff; border-left: 3px solid #ffffff; }
+    .nav-item.active { background-color: #19386b; color: #ffffff; border-left: 3px solid #93c5fd; }
     .nav-item { border-left: 3px solid transparent; }
+    .bottom-btn.active { color: #0f254a; background: #e7eef8; font-weight: 600; }
     @media print {
       body { background: #fff !important; color: #000 !important; font-size: 11px; }
-      #sidebar, #topbar, #sheets-bar, #offline-lock-banner, .no-print, button, .modal-backdrop { display: none !important; }
+      #sidebar, #topbar, #sheets-bar, #offline-lock-banner, #mobile-bottom-nav, .no-print, button, .modal-backdrop { display: none !important; }
       #main-content { margin-left: 0 !important; padding: 0 !important; }
       .print-only { display: block !important; }
       .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
@@ -46,20 +50,32 @@
     .toast { animation: slideIn 0.2s ease-out; }
   </style>
 </head>
-<body class="min-h-screen flex bg-slate-100 text-navy-900">
+<body class="min-h-screen flex bg-ice-50 text-navy-900 pb-20 lg:pb-0">
 
-  <div id="sidebar-overlay" class="fixed inset-0 bg-navy-900/50 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+  <!-- Logo ERI'S SNACK & DRINKS -->
+  <template id="brand-logo-template">
+    <div class="inline-flex items-center gap-2.5 select-none">
+      <svg viewBox="0 0 150 64" class="h-9 w-auto shrink-0" aria-hidden="true">
+        <path d="M16 48c-5 2-9-1-9-5 0-3 3-5 6-4 3-8 10-16 21-19 2-6 5-10 8-10 2 0 3 3 2 8 4-2 8-3 11-2 2-6 5-9 8-9 2 0 3 4 1 9 4 0 8 1 11 3 3-5 6-7 8-6 2 1 2 5 0 10 5 2 9 2 13 1 3-1 5 1 5 4 0 3-2 5-5 6l4 4c1 1 0 3-2 3l-5-2-2 4c-1 2-3 2-4 0l-1-3c-9 5-23 7-39 5-9-1-14-3-16-4z" fill="#1d4ed8"/>
+        <circle cx="96" cy="36" r="4.2" fill="#ffffff"/>
+        <circle cx="96.8" cy="36.5" r="1.7" fill="#0f254a"/>
+        <circle cx="106" cy="39" r="3.5" fill="#ffffff"/>
+        <circle cx="106.5" cy="39.4" r="1.5" fill="#0f254a"/>
+        <path d="M100 42l2 2 2-2" fill="#ffffff"/>
+      </svg>
+      <div class="leading-none">
+        <div class="text-sm font-extrabold tracking-tight text-blue-700">ERI'S</div>
+        <div class="text-[10px] font-semibold tracking-wider text-blue-600 uppercase">Snack & Drinks</div>
+      </div>
+    </div>
+  </template>
+
+  <div id="sidebar-overlay" class="fixed inset-0 bg-navy-950/50 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
 
   <aside id="sidebar" class="fixed top-0 left-0 z-40 h-screen w-64 bg-navy-900 text-slate-300 flex flex-col -translate-x-full lg:translate-x-0">
-    <div class="px-5 py-5 border-b border-navy-800 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-white text-navy-900 flex items-center justify-center font-bold text-lg">A</div>
-        <div>
-          <h1 class="text-white font-semibold text-base leading-tight">AkunDapur</h1>
-          <p class="text-[11px] text-slate-400">Akuntansi UMKM Rumahan</p>
-        </div>
-      </div>
-      <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1">✕</button>
+    <div class="px-4 py-4 border-b border-navy-800 flex items-center justify-between bg-white">
+      <div class="brand-logo-slot"></div>
+      <button onclick="toggleSidebar()" class="lg:hidden text-navy-900 px-2 py-1 rounded hover:bg-ice-100">✕</button>
     </div>
 
     <nav class="flex-1 overflow-y-auto py-3 space-y-0.5 text-sm">
@@ -70,6 +86,7 @@
       <button onclick="navigate('persediaan')" data-page="persediaan" class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-left hover:bg-navy-800 hover:text-white transition"><span>📦</span><span>Persediaan & Opname</span></button>
       <button onclick="navigate('kartu')" data-page="kartu" class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-left hover:bg-navy-800 hover:text-white transition"><span>🗂️</span><span>Kartu Pembantu</span></button>
       <button onclick="navigate('laporan')" data-page="laporan" class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-left hover:bg-navy-800 hover:text-white transition"><span>📑</span><span>Laporan & Akuntansi</span></button>
+      <button onclick="openQrisManagerModal()" class="w-full flex items-center gap-3 px-5 py-2.5 text-left text-blue-200 hover:bg-navy-800 hover:text-white transition"><span>📱</span><span>QRIS & Upload</span></button>
     </nav>
 
     <div class="p-4 border-t border-navy-800 text-xs space-y-2">
@@ -84,59 +101,81 @@
   </aside>
 
   <div id="main-content" class="flex-1 lg:ml-64 flex flex-col min-h-screen w-full">
-    <header id="topbar" class="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg border border-slate-200 hover:bg-slate-50">
+    <header id="topbar" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl border border-slate-200 hover:bg-ice-50 shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <div>
+        <div class="lg:hidden brand-logo-slot scale-90 origin-left shrink-0"></div>
+        <div class="hidden lg:block">
           <h2 id="page-title" class="text-base sm:text-lg font-semibold text-navy-900">Dashboard Keuangan</h2>
-          <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">Ringkasan real-time pembukuan double-entry UMKM Anda</p>
+          <p id="page-subtitle" class="text-xs text-slate-500">Ringkasan real-time pembukuan double-entry UMKM Anda</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg px-2 py-1 text-xs">
-          <input type="date" id="filter-start" onchange="renderCurrentPage()" class="bg-transparent focus:outline-none text-navy-900 w-28 sm:w-auto">
-          <span class="text-slate-400">s/d</span>
-          <input type="date" id="filter-end" onchange="renderCurrentPage()" class="bg-transparent focus:outline-none text-navy-900 w-28 sm:w-auto">
-        </div>
-        <input type="text" id="global-search" oninput="renderCurrentPage()" placeholder="Cari transaksi..." class="hidden md:block text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-navy-700 w-40">
-        <button onclick="backupJSON()" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-navy-900 font-medium">Backup</button>
-        <label id="restore-label" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-navy-900 font-medium cursor-pointer">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button onclick="openQrisManagerModal()" class="text-xs px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-semibold">QRIS</button>
+        <button onclick="backupJSON()" class="text-xs px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-navy-900 font-medium">Backup</button>
+        <label id="restore-label" class="text-xs px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-navy-900 font-medium cursor-pointer">
           Restore
           <input id="restore-input" type="file" accept=".json" onchange="restoreJSON(event)" class="hidden">
         </label>
-        <button onclick="exportActiveCSV()" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-navy-900 font-medium">CSV</button>
-        <button onclick="window.print()" class="text-xs px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-medium">Cetak</button>
+        <button onclick="exportActiveCSV()" class="hidden sm:inline-flex text-xs px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-navy-900 font-medium">CSV</button>
+        <button onclick="window.print()" class="text-xs px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium">Cetak</button>
       </div>
     </header>
 
-    <div id="sheets-bar" class="no-print mx-4 sm:mx-6 mt-4 flex flex-wrap gap-2 items-center p-3 rounded-xl bg-navy-900 text-white text-xs">
-      <input id="webapp-url-input" type="url" placeholder="Tempel URL /exec Apps Script" class="flex-1 min-w-[240px] px-3 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-white">
-      <button type="button" onclick="simpanWebAppUrl()" class="px-3 py-1.5 rounded-lg bg-white text-navy-900 font-medium">Simpan URL</button>
-      <button type="button" onclick="tarikDanRenderSheets(true)" class="px-3 py-1.5 rounded-lg bg-navy-800 border border-navy-700 hover:bg-navy-700">Sinkron Ulang</button>
-      <button type="button" onclick="pushStateKeSheets()" class="mutasi-btn px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium">Push ke Sheets</button>
-      <button type="button" onclick="downloadBackupJsonDariSheets()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-medium">Backup Sheets JSON</button>
-      <span id="sheets-status" class="px-2 py-0.5 rounded bg-amber-900/70 text-amber-200 font-medium">Memeriksa koneksi...</span>
-    </div>
+    <details id="sheets-bar" class="no-print mx-3 sm:mx-6 mt-3 rounded-2xl bg-navy-900 text-white text-xs overflow-hidden shadow-sm">
+      <summary class="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none">
+        <span class="font-medium flex flex-wrap items-center gap-2">
+          <span>☁️ Google Sheets</span>
+          <span id="sheets-status" class="px-2 py-0.5 rounded-full bg-amber-900/70 text-amber-200 font-medium">Memeriksa koneksi...</span>
+        </span>
+        <span class="text-slate-300 text-[11px]">Pengaturan</span>
+      </summary>
+      <div class="px-4 pb-3 pt-2 flex flex-wrap gap-2 items-center border-t border-navy-800">
+        <input id="webapp-url-input" type="url" placeholder="Tempel URL /exec Apps Script" class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 text-white">
+        <button type="button" onclick="simpanWebAppUrl()" class="px-3 py-1.5 rounded-xl bg-white text-navy-900 font-medium">Simpan URL</button>
+        <button type="button" onclick="tarikDanRenderSheets(true)" class="px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-700 hover:bg-navy-700">Sinkron Ulang</button>
+        <button type="button" onclick="pushStateKeSheets()" class="mutasi-btn px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium">Push ke Sheets</button>
+        <button type="button" onclick="downloadBackupJsonDariSheets()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-medium">Backup Sheets JSON</button>
+      </div>
+    </details>
 
-    <div id="offline-lock-banner" class="no-print hidden mx-4 sm:mx-6 mt-3 px-4 py-2.5 rounded-xl bg-red-50 border border-red-300 text-red-800 text-xs flex flex-wrap items-center justify-between gap-2">
+    <div id="offline-lock-banner" class="no-print hidden mx-3 sm:mx-6 mt-2.5 px-4 py-2.5 rounded-2xl bg-red-50 border border-red-300 text-red-800 text-xs flex flex-wrap items-center justify-between gap-2">
       <span><b>Mode Offline / Gagal Sinkron:</b> Perubahan data dikunci agar selalu sinkron dengan Google Sheets.</span>
       <button type="button" onclick="tarikDanRenderSheets(true)" class="px-3 py-1 rounded-lg bg-red-700 text-white font-medium">Coba Sambung Lagi</button>
     </div>
 
+    <div class="no-print mx-3 sm:mx-6 mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 flex-1 sm:flex-initial">
+        <input type="date" id="filter-start" onchange="renderCurrentPage()" class="bg-transparent focus:outline-none text-navy-900 w-28 sm:w-auto">
+        <span class="text-slate-400">s/d</span>
+        <input type="date" id="filter-end" onchange="renderCurrentPage()" class="bg-transparent focus:outline-none text-navy-900 w-28 sm:w-auto">
+      </div>
+      <input type="text" id="global-search" oninput="renderCurrentPage()" placeholder="Cari transaksi..." class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 flex-1 sm:w-48 focus:outline-none">
+    </div>
+
     <div class="print-only p-4 border-b border-slate-400 mb-4">
-      <h1 class="text-xl font-bold">AKUNDAPUR — LAPORAN KEUANGAN UMKM</h1>
+      <h1 class="text-xl font-bold">ERI'S SNACK & DRINKS — LAPORAN KEUANGAN</h1>
       <p id="print-period" class="text-xs text-slate-600"></p>
     </div>
 
-    <main id="page-container" class="flex-1 p-4 sm:p-6 max-w-full overflow-x-hidden"></main>
+    <main id="page-container" class="flex-1 p-3 sm:p-6 max-w-full overflow-x-hidden"></main>
   </div>
 
-  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop bg-navy-900/60 backdrop-blur-[1px]">
-    <div id="modal-box" class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+  <!-- Bottom Nav Mobile -->
+  <nav id="mobile-bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-5 gap-1 p-1.5 text-[11px]">
+    <button onclick="navigate('dashboard')" data-bnav="dashboard" class="bottom-btn active flex flex-col items-center py-1.5 rounded-xl"><span>📊</span><span>Home</span></button>
+    <button onclick="navigate('dompet')" data-bnav="dompet" class="bottom-btn flex flex-col items-center py-1.5 rounded-xl"><span>💼</span><span>Dompet</span></button>
+    <button onclick="navigate('transaksi')" data-bnav="transaksi" class="bottom-btn flex flex-col items-center py-1.5 rounded-xl"><span>🧾</span><span>Jual/Beli</span></button>
+    <button onclick="navigate('produksi')" data-bnav="produksi" class="bottom-btn flex flex-col items-center py-1.5 rounded-xl"><span>🍳</span><span>Batch</span></button>
+    <button onclick="openQrisManagerModal()" class="bottom-btn flex flex-col items-center py-1.5 rounded-xl"><span>📱</span><span>QRIS</span></button>
+  </nav>
+
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop bg-navy-950/60 backdrop-blur-[1px]">
+    <div id="modal-box" class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-ice-50">
         <h3 id="modal-title" class="font-semibold text-navy-900 text-sm sm:text-base">Modal</h3>
         <button onclick="closeModal()" class="text-slate-400 hover:text-navy-900 text-lg leading-none px-1">✕</button>
       </div>
@@ -144,11 +183,12 @@
     </div>
   </div>
 
-  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     const STORAGE_KEY = 'akundapur_umkm_v1';
     const STORAGE_URL_KEY = 'akundapur_webapp_url';
+    const QRIS_STORAGE_KEY = 'akundapur_qris_image_v1';
     const SHEETS_DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbxpsAvnNi0qSQmZctv-aBT1UqVCqY9krV4C6BR6FfJ4oyZE5f55bdu7Uz3_6jR4Mfa0fA/exec';
 
     const COA = [
@@ -176,6 +216,84 @@
     let sheetsOnline = false;
     let isSyncing = false;
 
+    function hydrateBrandLogos() {
+      const tpl = document.getElementById('brand-logo-template');
+      if (!tpl) return;
+      document.querySelectorAll('.brand-logo-slot').forEach(slot => {
+        slot.innerHTML = '';
+        slot.appendChild(tpl.content.cloneNode(true));
+      });
+    }
+
+    function getQrisImage() {
+      try { return localStorage.getItem(QRIS_STORAGE_KEY) || ''; } catch (_) { return ''; }
+    }
+
+    function handleQrisUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (file.size > 2.5 * 1024 * 1024) return showToast('Ukuran QRIS maksimal 2.5 MB.', 'error');
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          localStorage.setItem(QRIS_STORAGE_KEY, String(reader.result || ''));
+          showToast('QRIS tersimpan di perangkat ini.');
+          openQrisManagerModal();
+        } catch (err) {
+          showToast('Gagal menyimpan QRIS: ' + err.message, 'error');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeQrisImage() {
+      localStorage.removeItem(QRIS_STORAGE_KEY);
+      showToast('QRIS dihapus.');
+      openQrisManagerModal();
+    }
+
+    function openQrisManagerModal(presetAmount = 0, label = '') {
+      const img = getQrisImage();
+      const body = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="brand-logo-slot scale-90 origin-left"></div>
+            ${presetAmount ? `<span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold tabular-nums">${label || 'Tagihan'}: ${fmtRp(presetAmount)}</span>` : ''}
+          </div>
+          <label class="block w-full cursor-pointer rounded-2xl border-2 border-dashed border-blue-300 bg-ice-50 hover:bg-ice-100 p-4 text-center transition">
+            <div class="text-xs font-semibold text-navy-900">Upload / Ganti Gambar QRIS Cepat</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">PNG, JPG, atau WEBP (tersimpan otomatis di browser)</div>
+            <input type="file" accept="image/*" onchange="handleQrisUpload(event)" class="hidden">
+          </label>
+          ${img
+            ? `<div class="rounded-2xl border border-slate-200 p-3 bg-white text-center space-y-2">
+                <img src="${img}" alt="QRIS Pembayaran" class="max-h-72 mx-auto rounded-xl object-contain">
+                <div class="flex justify-center gap-2 pt-1">
+                  <a href="${img}" download="qris-eris-snack-drinks.png" class="px-3 py-1.5 rounded-xl bg-navy-900 text-white text-xs font-medium">Unduh QRIS</a>
+                  <button type="button" onclick="removeQrisImage()" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-medium">Hapus</button>
+                </div>
+              </div>`
+            : `<div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center text-xs text-slate-500">Belum ada gambar QRIS yang di-upload.</div>`}
+        </div>
+      `;
+      document.getElementById('modal-title').textContent = 'QRIS Pembayaran Cepat';
+      document.getElementById('modal-body').innerHTML = body;
+      hydrateBrandLogos();
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden'); root.classList.add('flex');
+    }
+
+    function toggleQrisSalePreview(selectEl) {
+      const box = document.getElementById('qris-sale-preview');
+      if (!box) return;
+      if (selectEl.value !== 'QRIS') { box.classList.add('hidden'); return; }
+      const img = getQrisImage();
+      box.classList.remove('hidden');
+      box.innerHTML = img
+        ? `<img src="${img}" alt="QRIS" class="max-h-48 mx-auto rounded-xl object-contain"><p class="text-[11px] text-slate-500 mt-1 text-center">Tunjukkan QRIS ini ke pelanggan</p>`
+        : `<div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">QRIS belum di-upload. <button type="button" onclick="openQrisManagerModal()" class="underline font-semibold">Upload sekarang</button></div>`;
+    }
+
     function fmtRp(n) {
       const val = Math.round(Number(n) || 0);
       return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
@@ -193,7 +311,7 @@
     function showToast(msg, type = 'success') {
       const el = document.createElement('div');
       const colors = type === 'error' ? 'bg-red-800 text-white' : type === 'info' ? 'bg-navy-800 text-white' : 'bg-emerald-800 text-white';
-      el.className = `toast pointer-events-auto px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium flex items-center gap-2 ${colors}`;
+      el.className = `toast pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 ${colors}`;
       el.innerHTML = `<span>${type === 'error' ? '⚠️' : '✓'}</span><span>${msg}</span>`;
       document.getElementById('toast-container').appendChild(el);
       setTimeout(() => el.remove(), 3200);
@@ -232,8 +350,8 @@
       if (statusEl) {
         statusEl.textContent = label || (sheetsOnline ? 'Online & Tersinkron' : 'Offline (Terkunci)');
         statusEl.className = sheetsOnline
-          ? 'px-2 py-0.5 rounded bg-emerald-900/70 text-emerald-200 font-medium'
-          : 'px-2 py-0.5 rounded bg-red-900/80 text-red-200 font-medium';
+          ? 'px-2 py-0.5 rounded-full bg-emerald-900/70 text-emerald-200 font-medium'
+          : 'px-2 py-0.5 rounded-full bg-red-900/80 text-red-200 font-medium';
       }
       applyLockUI();
     }
@@ -514,13 +632,19 @@
       document.getElementById('sidebar').classList.toggle('-translate-x-full');
       document.getElementById('sidebar-overlay').classList.toggle('hidden');
     }
+    function syncMobileBottomNav(page) {
+      document.querySelectorAll('#mobile-bottom-nav .bottom-btn[data-bnav]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.bnav === page);
+      });
+    }
     function navigate(page) {
       currentPage = page;
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      syncMobileBottomNav(page);
       const titles = {
         dashboard: ['Dashboard Keuangan', 'Ringkasan real-time pembukuan double-entry UMKM Anda'],
         dompet: ['Manajemen Dompet & Kas', 'Multi-dompet, transfer antar-dompet, dan mutasi kas manual'],
-        transaksi: ['Modul Transaksi', 'Penjualan, pembelian bahan baku, utang usaha, dan piutang pelanggan'],
+        transaksi: ['Modul Transaksi', 'Penjualan (Tunai/QRIS/Kredit), pembelian, utang & piutang'],
         produksi: ['Produksi & HPP per Batch', 'Kelola batch produksi, bahan terpakai, tenaga kerja, overhead & WIP'],
         persediaan: ['Persediaan & Stock Opname', 'Daftar stok bahan baku, WIP, barang jadi, dan penyesuaian fisik'],
         kartu: ['Kartu Pembantu', 'Buku pembantu utang, piutang, dan kartu stok per barang'],
@@ -550,9 +674,9 @@
       openModal('Reset / Kosongkan Data', `
         <p class="text-slate-600 mb-4">Tindakan ini akan menyinkronkan perubahan langsung ke Google Sheets.</p>
         <div class="flex flex-col gap-2">
-          <button onclick="resetToSeed()" class="w-full py-2.5 px-4 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-medium">Muat Ulang Data Awal (Seed)</button>
-          <button onclick="clearAllData()" class="w-full py-2.5 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium">Kosongkan Seluruh Data</button>
-          <button onclick="closeModal()" class="w-full py-2 px-4 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700">Batal</button>
+          <button onclick="resetToSeed()" class="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium">Muat Ulang Data Awal (Seed)</button>
+          <button onclick="clearAllData()" class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium">Kosongkan Seluruh Data</button>
+          <button onclick="closeModal()" class="w-full py-2 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700">Batal</button>
         </div>
       `);
     }
@@ -560,8 +684,7 @@
       if (!requireOnlineMutation()) return;
       const prev = structuredClone(state);
       state = createSeedState();
-      closeModal();
-      renderCurrentPage();
+      closeModal(); renderCurrentPage();
       const ok = await pushStateKeSheets('Data awal dimuat & tersinkron.');
       if (!ok) { state = prev; renderCurrentPage(); }
     }
@@ -569,8 +692,7 @@
       if (!requireOnlineMutation()) return;
       const prev = structuredClone(state);
       state = createEmptyState();
-      closeModal();
-      renderCurrentPage();
+      closeModal(); renderCurrentPage();
       const ok = await pushStateKeSheets('Seluruh data dikosongkan di Sheets.');
       if (!ok) { state = prev; renderCurrentPage(); }
     }
@@ -596,8 +718,19 @@
       const totalPembelian = state.purchases.filter(p => inRange(p.date)).reduce((a, b) => a + b.total, 0);
       const ovhAlloc = state.batches.reduce((a, b) => a + b.overhead.reduce((x, o) => x + o.amount, 0), 0);
       const ovhWalletBal = getWalletStats('W-OVH').balance;
-      const kpi = (label, val, sub = '', color = 'text-navy-900') => `<div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><div class="text-xs font-medium text-slate-500">${label}</div><div class="text-lg font-bold mt-1 tabular-nums ${color}">${val}</div>${sub ? `<div class="text-[11px] text-slate-400 mt-1">${sub}</div>` : ''}</div>`;
+      const kpi = (label, val, sub = '', color = 'text-navy-900') => `<div class="card rounded-2xl p-4"><div class="text-xs font-medium text-slate-500">${label}</div><div class="text-lg font-bold mt-1 tabular-nums ${color}">${val}</div>${sub ? `<div class="text-[11px] text-slate-400 mt-1">${sub}</div>` : ''}</div>`;
       c.innerHTML = `
+        <div class="hero-card text-white rounded-3xl p-4 sm:p-5 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div>
+            <div class="text-[11px] text-blue-200 uppercase tracking-wider">Saldo Kas & Dompet</div>
+            <div class="text-2xl font-bold tabular-nums mt-0.5">${fmtRp(sum.kas)}</div>
+            <div class="text-xs text-blue-100 mt-1">Laba Bersih: <b class="tabular-nums">${fmtRp(sum.labaBersih)}</b></div>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button onclick="navigate('transaksi'); setTimeout(()=>openSaleModal(), 60)" class="mutasi-btn px-3.5 py-2 rounded-2xl bg-white text-navy-900 text-xs font-semibold">+ Jual (QRIS)</button>
+            <button onclick="openQrisManagerModal(${Math.max(0, sum.penjualanBersih)}, 'Total Jual')" class="px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs font-medium">Lihat QRIS</button>
+          </div>
+        </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4">
           ${kpi('Total Saldo Dompet', fmtRp(sum.kas), `${state.wallets.length} dompet aktif`)}
           ${kpi('Total Penjualan', fmtRp(sum.penjualanBersih), 'Periode berjalan', 'text-emerald-700')}
@@ -611,12 +744,12 @@
           ${kpi('Dana Cadangan Overhead', fmtRp(ovhWalletBal), `Dialokasikan: ${fmtRp(ovhAlloc)} | Utang OVH: ${fmtRp(sum.utangOvh)}`)}
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
-          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm lg:col-span-2"><h3 class="text-sm font-semibold text-navy-900 mb-3">Arus Kas: Pemasukan vs Pengeluaran</h3><div class="h-60"><canvas id="chartCash"></canvas></div></div>
-          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><h3 class="text-sm font-semibold text-navy-900 mb-3">Rincian Saldo per Dompet</h3><div class="space-y-2 max-h-60 overflow-y-auto pr-1">${state.wallets.map(w => `<div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100"><span class="text-xs font-medium text-navy-900">${w.name}</span><span class="text-xs font-semibold tabular-nums">${fmtRp(getWalletStats(w.id).balance)}</span></div>`).join('')}</div></div>
+          <div class="card rounded-2xl p-4 lg:col-span-2"><h3 class="text-sm font-semibold text-navy-900 mb-3">Arus Kas: Pemasukan vs Pengeluaran</h3><div class="h-60"><canvas id="chartCash"></canvas></div></div>
+          <div class="card rounded-2xl p-4"><h3 class="text-sm font-semibold text-navy-900 mb-3">Rincian Saldo per Dompet</h3><div class="space-y-2 max-h-60 overflow-y-auto pr-1">${state.wallets.map(w => `<div class="flex items-center justify-between p-2.5 rounded-xl bg-ice-50 border border-slate-100"><span class="text-xs font-medium text-navy-900">${w.name}</span><span class="text-xs font-semibold tabular-nums">${fmtRp(getWalletStats(w.id).balance)}</span></div>`).join('')}</div></div>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><h3 class="text-sm font-semibold text-navy-900 mb-3">Penjualan vs Laba Kotor</h3><div class="h-56"><canvas id="chartSales"></canvas></div></div>
-          <div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><h3 class="text-sm font-semibold text-navy-900 mb-3">Ringkasan Status Akuntansi</h3><div class="space-y-2.5 text-xs"><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Aset</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalAset)}</span></div><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Liabilitas</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalLiabilitas)}</span></div><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Ekuitas</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalEkuitas)}</span></div><div class="flex justify-between py-2 rounded-lg px-3 ${sum.isBalanced ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'} font-semibold"><span>Keseimbangan Neraca</span><span>${sum.isBalanced ? '✓ SEIMBANG' : '⚠️ TIDAK SEIMBANG'}</span></div></div></div>
+          <div class="card rounded-2xl p-4"><h3 class="text-sm font-semibold text-navy-900 mb-3">Penjualan vs Laba Kotor</h3><div class="h-56"><canvas id="chartSales"></canvas></div></div>
+          <div class="card rounded-2xl p-4"><h3 class="text-sm font-semibold text-navy-900 mb-3">Ringkasan Status Akuntansi</h3><div class="space-y-2.5 text-xs"><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Aset</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalAset)}</span></div><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Liabilitas</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalLiabilitas)}</span></div><div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-500">Total Ekuitas</span><span class="font-semibold tabular-nums">${fmtRp(sum.totalEkuitas)}</span></div><div class="flex justify-between py-2 rounded-xl px-3 ${sum.isBalanced ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'} font-semibold"><span>Keseimbangan Neraca</span><span>${sum.isBalanced ? '✓ SEIMBANG' : '⚠️ TIDAK SEIMBANG'}</span></div></div></div>
         </div>
       `;
       const dates = [...new Set(state.journals.map(j => j.date))].sort();
@@ -624,8 +757,8 @@
       chartCashInstance = new Chart(document.getElementById('chartCash'), {
         type: 'bar',
         data: { labels: dates.map(fmtDate), datasets: [
-          { label: 'Kas Masuk', data: dates.map(d => state.journals.filter(j => j.date === d).reduce((s, j) => s + j.lines.filter(l => l.account === '101').reduce((a, l) => a + l.debit, 0), 0)), backgroundColor: '#0f172a', borderRadius: 4 },
-          { label: 'Kas Keluar', data: dates.map(d => state.journals.filter(j => j.date === d).reduce((s, j) => s + j.lines.filter(l => l.account === '101').reduce((a, l) => a + l.credit, 0), 0)), backgroundColor: '#94a3b8', borderRadius: 4 }
+          { label: 'Kas Masuk', data: dates.map(d => state.journals.filter(j => j.date === d).reduce((s, j) => s + j.lines.filter(l => l.account === '101').reduce((a, l) => a + l.debit, 0), 0)), backgroundColor: '#0f254a', borderRadius: 6 },
+          { label: 'Kas Keluar', data: dates.map(d => state.journals.filter(j => j.date === d).reduce((s, j) => s + j.lines.filter(l => l.account === '101').reduce((a, l) => a + l.credit, 0), 0)), backgroundColor: '#93c5fd', borderRadius: 6 }
         ]},
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
       });
@@ -634,7 +767,7 @@
       chartSalesInstance = new Chart(document.getElementById('chartSales'), {
         type: 'line',
         data: { labels: sDates.length ? sDates.map(fmtDate) : ['Belum ada'], datasets: [
-          { label: 'Penjualan', data: sDates.length ? sDates.map(d => state.sales.filter(s => s.date === d).reduce((a, b) => a + b.total, 0)) : [0], borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.08)', fill: true, tension: 0.3 },
+          { label: 'Penjualan', data: sDates.length ? sDates.map(d => state.sales.filter(s => s.date === d).reduce((a, b) => a + b.total, 0)) : [0], borderColor: '#0f254a', backgroundColor: 'rgba(15,37,74,0.08)', fill: true, tension: 0.3 },
           { label: 'Laba Kotor', data: sDates.length ? sDates.map(d => state.sales.filter(s => s.date === d).reduce((a, b) => a + (b.total - b.hpp), 0)) : [0], borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.08)', fill: true, tension: 0.3 }
         ]},
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
@@ -645,23 +778,23 @@
       const cashJournals = state.journals.filter(j => j.lines.some(l => l.account === '101') && inRange(j.date)).slice().reverse();
       c.innerHTML = `
         <div class="flex flex-wrap gap-2 mb-4 no-print">
-          <button onclick="openWalletModal()" class="mutasi-btn px-3.5 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium">+ Tambah Dompet</button>
-          <button onclick="openTransferModal()" class="mutasi-btn px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-900 text-xs font-medium">⇄ Transfer Antar-Dompet</button>
-          <button onclick="openCashManualModal()" class="mutasi-btn px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-navy-900 text-xs font-medium">± Kas Masuk / Keluar Manual</button>
+          <button onclick="openWalletModal()" class="mutasi-btn px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium">+ Tambah Dompet</button>
+          <button onclick="openTransferModal()" class="mutasi-btn px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-900 text-xs font-medium">⇄ Transfer Antar-Dompet</button>
+          <button onclick="openCashManualModal()" class="mutasi-btn px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-navy-900 text-xs font-medium">± Kas Masuk / Keluar Manual</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           ${state.wallets.map(w => {
             const st = getWalletStats(w.id);
-            return `<div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between"><div class="flex items-start justify-between mb-3"><div><div class="text-xs text-slate-400">${w.id}</div><div class="font-semibold text-navy-900">${w.name}</div></div><div class="flex gap-1 no-print"><button onclick="openWalletModal('${w.id}')" class="mutasi-btn text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">Edit</button><button onclick="deleteWallet('${w.id}')" class="mutasi-btn text-xs px-2 py-1 rounded bg-red-50 hover:bg-red-100 text-red-700">Hapus</button></div></div><div class="text-xl font-bold text-navy-900 tabular-nums mb-3">${fmtRp(st.balance)}</div><div class="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-slate-100"><div><span class="text-slate-400 block">Kas Masuk</span><span class="font-medium text-emerald-700 tabular-nums">${fmtRp(st.masuk)}</span></div><div><span class="text-slate-400 block">Kas Keluar</span><span class="font-medium text-red-600 tabular-nums">${fmtRp(st.keluar)}</span></div></div></div>`;
+            return `<div class="card rounded-2xl p-4 flex flex-col justify-between"><div class="flex items-start justify-between mb-3"><div><div class="text-xs text-slate-400">${w.id}</div><div class="font-semibold text-navy-900">${w.name}</div></div><div class="flex gap-1 no-print"><button onclick="openWalletModal('${w.id}')" class="mutasi-btn text-xs px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200">Edit</button><button onclick="deleteWallet('${w.id}')" class="mutasi-btn text-xs px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700">Hapus</button></div></div><div class="text-xl font-bold text-navy-900 tabular-nums mb-3">${fmtRp(st.balance)}</div><div class="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-slate-100"><div><span class="text-slate-400 block">Kas Masuk</span><span class="font-medium text-emerald-700 tabular-nums">${fmtRp(st.masuk)}</span></div><div><span class="text-slate-400 block">Kas Keluar</span><span class="font-medium text-red-600 tabular-nums">${fmtRp(st.keluar)}</span></div></div></div>`;
           }).join('')}
         </div>
-        <div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm"><div class="px-4 py-3 border-b border-slate-200 font-semibold text-sm">Riwayat Mutasi Kas & Dompet</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b border-slate-200"><tr><th class="p-3">Tanggal</th><th class="p-3">No. Jurnal</th><th class="p-3">Keterangan</th><th class="p-3">Dompet</th><th class="p-3 text-right">Masuk</th><th class="p-3 text-right">Keluar</th></tr></thead><tbody class="divide-y divide-slate-100">${cashJournals.map(j => j.lines.filter(l => l.account === '101').map(l => `<tr class="hover:bg-slate-50"><td class="p-3 whitespace-nowrap">${fmtDate(j.date)}</td><td class="p-3 whitespace-nowrap font-mono text-slate-500">${j.id}</td><td class="p-3">${j.desc}</td><td class="p-3 whitespace-nowrap">${state.wallets.find(w => w.id === l.walletId)?.name || l.walletId || '-'}</td><td class="p-3 text-right tabular-nums text-emerald-700 font-medium">${l.debit ? fmtRp(l.debit) : '-'}</td><td class="p-3 text-right tabular-nums text-red-600 font-medium">${l.credit ? fmtRp(l.credit) : '-'}</td></tr>`).join('')).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada mutasi kas.</td></tr>'}</tbody></table></div></div>
+        <div class="card rounded-2xl overflow-hidden"><div class="px-4 py-3 border-b border-slate-200 font-semibold text-sm">Riwayat Mutasi Kas & Dompet</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b border-slate-200"><tr><th class="p-3">Tanggal</th><th class="p-3">No. Jurnal</th><th class="p-3">Keterangan</th><th class="p-3">Dompet</th><th class="p-3 text-right">Masuk</th><th class="p-3 text-right">Keluar</th></tr></thead><tbody class="divide-y divide-slate-100">${cashJournals.map(j => j.lines.filter(l => l.account === '101').map(l => `<tr class="hover:bg-slate-50"><td class="p-3 whitespace-nowrap">${fmtDate(j.date)}</td><td class="p-3 whitespace-nowrap font-mono text-slate-500">${j.id}</td><td class="p-3">${j.desc}</td><td class="p-3 whitespace-nowrap">${state.wallets.find(w => w.id === l.walletId)?.name || l.walletId || '-'}</td><td class="p-3 text-right tabular-nums text-emerald-700 font-medium">${l.debit ? fmtRp(l.debit) : '-'}</td><td class="p-3 text-right tabular-nums text-red-600 font-medium">${l.credit ? fmtRp(l.credit) : '-'}</td></tr>`).join('')).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada mutasi kas.</td></tr>'}</tbody></table></div></div>
       `;
     }
 
     function openWalletModal(id = '') {
       const w = state.wallets.find(x => x.id === id);
-      openModal(w ? 'Edit Dompet' : 'Tambah Dompet Baru', `<form onsubmit="saveWallet(event, '${id}')" class="space-y-3"><div><label class="block text-xs font-medium mb-1">Nama Dompet</label><input required name="name" value="${w ? w.name : ''}" class="w-full px-3 py-2 border border-slate-300 rounded-lg"></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-lg bg-navy-900 text-white font-medium">Simpan</button></div></form>`);
+      openModal(w ? 'Edit Dompet' : 'Tambah Dompet Baru', `<form onsubmit="saveWallet(event, '${id}')" class="space-y-3"><div><label class="block text-xs font-medium mb-1">Nama Dompet</label><input required name="name" value="${w ? w.name : ''}" class="w-full px-3 py-2 border border-slate-300 rounded-xl"></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button><button type="submit" class="px-4 py-2 rounded-xl bg-navy-900 text-white font-medium">Simpan</button></div></form>`);
     }
     async function saveWallet(e, id) {
       e.preventDefault(); if (!requireOnlineMutation()) return;
@@ -682,7 +815,7 @@
     }
     function openTransferModal() {
       const opts = state.wallets.map(w => `<option value="${w.id}">${w.name} (${fmtRp(getWalletStats(w.id).balance)})</option>`).join('');
-      openModal('Transfer Antar-Dompet', `<form onsubmit="submitTransfer(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="from" class="w-full px-3 py-2 border rounded-lg">${opts}</select><select name="to" class="w-full px-3 py-2 border rounded-lg">${opts}</select><input type="number" min="1" required name="amount" placeholder="Nominal" class="w-full px-3 py-2 border rounded-lg"><input name="desc" placeholder="Keterangan" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Proses</button></div></form>`);
+      openModal('Transfer Antar-Dompet', `<form onsubmit="submitTransfer(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="from" class="w-full px-3 py-2 border rounded-xl">${opts}</select><select name="to" class="w-full px-3 py-2 border rounded-xl">${opts}</select><input type="number" min="1" required name="amount" placeholder="Nominal" class="w-full px-3 py-2 border rounded-xl"><input name="desc" placeholder="Keterangan" class="w-full px-3 py-2 border rounded-xl"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Proses</button></div></form>`);
     }
     async function submitTransfer(e) {
       e.preventDefault(); if (!requireOnlineMutation()) return;
@@ -695,7 +828,7 @@
     }
     function openCashManualModal() {
       const opts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal('Kas Masuk / Keluar Manual', `<form onsubmit="submitCashManual(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="kind" class="w-full px-3 py-2 border rounded-lg"><option value="MODAL">Modal (301)</option><option value="PRIVE">Prive (302)</option><option value="OPS">Beban Ops (502)</option><option value="ADM">Beban Adm (503)</option><option value="OVH_PAY">Bayar Utang OVH (202)</option></select><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${opts}</select><input type="number" min="1" required name="amount" placeholder="Nominal" class="w-full px-3 py-2 border rounded-lg"><input required name="desc" placeholder="Keterangan" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Simpan</button></div></form>`);
+      openModal('Kas Masuk / Keluar Manual', `<form onsubmit="submitCashManual(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="kind" class="w-full px-3 py-2 border rounded-xl"><option value="MODAL">Modal (301)</option><option value="PRIVE">Prive (302)</option><option value="OPS">Beban Ops (502)</option><option value="ADM">Beban Adm (503)</option><option value="OVH_PAY">Bayar Utang OVH (202)</option></select><select name="walletId" class="w-full px-3 py-2 border rounded-xl">${opts}</select><input type="number" min="1" required name="amount" placeholder="Nominal" class="w-full px-3 py-2 border rounded-xl"><input required name="desc" placeholder="Keterangan" class="w-full px-3 py-2 border rounded-xl"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Simpan</button></div></form>`);
     }
     async function submitCashManual(e) {
       e.preventDefault(); if (!requireOnlineMutation()) return;
@@ -713,43 +846,46 @@
     }
 
     function renderTransaksi(c) {
-      const tabBtn = (k, label) => `<button onclick="trxTab='${k}';renderTransaksi(document.getElementById('page-container'))" class="px-4 py-2 text-xs font-medium rounded-t-lg border-b-2 transition ${trxTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500 hover:text-navy-900'}">${label}</button>`;
+      const tabBtn = (k, label) => `<button onclick="trxTab='${k}';renderTransaksi(document.getElementById('page-container'))" class="px-4 py-2 text-xs font-medium rounded-t-xl border-b-2 transition ${trxTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500 hover:text-navy-900'}">${label}</button>`;
       let body = '';
       if (trxTab === 'penjualan') {
-        body = `<div class="p-4 border-b border-slate-200 flex justify-between items-center no-print"><span class="text-sm font-semibold">Daftar Penjualan</span><button onclick="openSaleModal()" class="mutasi-btn px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Catat Penjualan</button></div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Pelanggan</th><th class="p-3">Produk</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Total</th><th class="p-3 text-right">HPP</th><th class="p-3">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${state.sales.filter(s => inRange(s.date)).map(s => `<tr><td class="p-3 whitespace-nowrap">${fmtDate(s.date)}</td><td class="p-3 font-mono">${s.id}</td><td class="p-3">${s.customer}</td><td class="p-3">${state.items.find(i=>i.code===s.itemCode)?.name || s.itemCode}</td><td class="p-3 text-right tabular-nums">${s.qty}</td><td class="p-3 text-right tabular-nums font-medium">${fmtRp(s.total)}</td><td class="p-3 text-right tabular-nums text-slate-500">${fmtRp(s.hpp)}</td><td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${s.status==='LUNAS'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${s.status}</span></td></tr>`).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada penjualan.</td></tr>'}</tbody></table></div>`;
+        body = `<div class="p-4 border-b border-slate-200 flex justify-between items-center no-print"><span class="text-sm font-semibold">Daftar Penjualan</span><button onclick="openSaleModal()" class="mutasi-btn px-3 py-1.5 rounded-xl bg-navy-900 text-white text-xs font-medium">+ Catat Penjualan</button></div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Pelanggan</th><th class="p-3">Metode</th><th class="p-3">Produk</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Total</th><th class="p-3">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${state.sales.filter(s => inRange(s.date)).map(s => `<tr><td class="p-3 whitespace-nowrap">${fmtDate(s.date)}</td><td class="p-3 font-mono">${s.id}</td><td class="p-3">${s.customer}</td><td class="p-3">${s.method || 'TUNAI'}</td><td class="p-3">${state.items.find(i=>i.code===s.itemCode)?.name || s.itemCode}</td><td class="p-3 text-right tabular-nums">${s.qty}</td><td class="p-3 text-right tabular-nums font-medium">${fmtRp(s.total)}</td><td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${s.status==='LUNAS'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${s.status}</span></td></tr>`).join('') || '<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada penjualan.</td></tr>'}</tbody></table></div>`;
       } else if (trxTab === 'pembelian') {
-        body = `<div class="p-4 border-b border-slate-200 flex justify-between items-center no-print"><span class="text-sm font-semibold">Daftar Pembelian Bahan Baku</span><button onclick="openPurchaseModal()" class="mutasi-btn px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Catat Pembelian</button></div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Pemasok</th><th class="p-3">Bahan Baku</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Total</th><th class="p-3">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${state.purchases.filter(p => inRange(p.date)).map(p => `<tr><td class="p-3 whitespace-nowrap">${fmtDate(p.date)}</td><td class="p-3 font-mono">${p.id}</td><td class="p-3">${p.supplier}</td><td class="p-3">${state.items.find(i=>i.code===p.itemCode)?.name || p.itemCode}</td><td class="p-3 text-right tabular-nums">${p.qty} ${p.unit}</td><td class="p-3 text-right tabular-nums font-medium">${fmtRp(p.total)}</td><td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${p.status==='LUNAS'?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-800'}">${p.status}</span></td></tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada pembelian.</td></tr>'}</tbody></table></div>`;
+        body = `<div class="p-4 border-b border-slate-200 flex justify-between items-center no-print"><span class="text-sm font-semibold">Daftar Pembelian Bahan Baku</span><button onclick="openPurchaseModal()" class="mutasi-btn px-3 py-1.5 rounded-xl bg-navy-900 text-white text-xs font-medium">+ Catat Pembelian</button></div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">No.</th><th class="p-3">Pemasok</th><th class="p-3">Bahan Baku</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Total</th><th class="p-3">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${state.purchases.filter(p => inRange(p.date)).map(p => `<tr><td class="p-3 whitespace-nowrap">${fmtDate(p.date)}</td><td class="p-3 font-mono">${p.id}</td><td class="p-3">${p.supplier}</td><td class="p-3">${state.items.find(i=>i.code===p.itemCode)?.name || p.itemCode}</td><td class="p-3 text-right tabular-nums">${p.qty} ${p.unit}</td><td class="p-3 text-right tabular-nums font-medium">${fmtRp(p.total)}</td><td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${p.status==='LUNAS'?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-800'}">${p.status}</span></td></tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada pembelian.</td></tr>'}</tbody></table></div>`;
       } else if (trxTab === 'utang') {
         const debts = state.purchases.filter(p => p.method === 'KREDIT');
-        body = `<div class="p-4 border-b border-slate-200 font-semibold text-sm">Daftar Utang Usaha</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Ref</th><th class="p-3">Pemasok</th><th class="p-3 text-right">Awal</th><th class="p-3 text-right">Dibayar</th><th class="p-3 text-right">Sisa</th><th class="p-3">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${debts.map(d => { const rem = d.total - d.paid; return `<tr><td class="p-3 font-mono">${d.id}</td><td class="p-3 font-medium">${d.supplier}</td><td class="p-3 text-right tabular-nums">${fmtRp(d.total)}</td><td class="p-3 text-right tabular-nums">${fmtRp(d.paid)}</td><td class="p-3 text-right tabular-nums font-semibold text-red-600">${fmtRp(rem)}</td><td class="p-3">${rem > 0 ? `<button onclick="openPayDebtModal('${d.id}')" class="mutasi-btn px-2.5 py-1 rounded bg-navy-900 text-white text-[11px]">Bayar</button>` : '<span class="text-emerald-700 font-semibold">LUNAS</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada utang.</td></tr>'}</tbody></table></div>`;
+        body = `<div class="p-4 border-b border-slate-200 font-semibold text-sm">Daftar Utang Usaha</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Ref</th><th class="p-3">Pemasok</th><th class="p-3 text-right">Awal</th><th class="p-3 text-right">Dibayar</th><th class="p-3 text-right">Sisa</th><th class="p-3">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${debts.map(d => { const rem = d.total - d.paid; return `<tr><td class="p-3 font-mono">${d.id}</td><td class="p-3 font-medium">${d.supplier}</td><td class="p-3 text-right tabular-nums">${fmtRp(d.total)}</td><td class="p-3 text-right tabular-nums">${fmtRp(d.paid)}</td><td class="p-3 text-right tabular-nums font-semibold text-red-600">${fmtRp(rem)}</td><td class="p-3">${rem > 0 ? `<button onclick="openPayDebtModal('${d.id}')" class="mutasi-btn px-2.5 py-1 rounded-lg bg-navy-900 text-white text-[11px]">Bayar</button>` : '<span class="text-emerald-700 font-semibold">LUNAS</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada utang.</td></tr>'}</tbody></table></div>`;
       } else {
         const recs = state.sales.filter(s => s.method === 'KREDIT');
-        body = `<div class="p-4 border-b border-slate-200 font-semibold text-sm">Daftar Piutang Usaha</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Ref</th><th class="p-3">Pelanggan</th><th class="p-3 text-right">Awal</th><th class="p-3 text-right">Diterima</th><th class="p-3 text-right">Sisa</th><th class="p-3">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${recs.map(r => { const rem = r.total - r.paid; return `<tr><td class="p-3 font-mono">${r.id}</td><td class="p-3 font-medium">${r.customer}</td><td class="p-3 text-right tabular-nums">${fmtRp(r.total)}</td><td class="p-3 text-right tabular-nums">${fmtRp(r.paid)}</td><td class="p-3 text-right tabular-nums font-semibold text-amber-700">${fmtRp(rem)}</td><td class="p-3">${rem > 0 ? `<button onclick="openReceiveModal('${r.id}')" class="mutasi-btn px-2.5 py-1 rounded bg-emerald-700 text-white text-[11px]">Terima</button>` : '<span class="text-emerald-700 font-semibold">LUNAS</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada piutang.</td></tr>'}</tbody></table></div>`;
+        body = `<div class="p-4 border-b border-slate-200 font-semibold text-sm">Daftar Piutang Usaha</div><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 text-slate-500 border-b"><tr><th class="p-3">Ref</th><th class="p-3">Pelanggan</th><th class="p-3 text-right">Awal</th><th class="p-3 text-right">Diterima</th><th class="p-3 text-right">Sisa</th><th class="p-3">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">${recs.map(r => { const rem = r.total - r.paid; return `<tr><td class="p-3 font-mono">${r.id}</td><td class="p-3 font-medium">${r.customer}</td><td class="p-3 text-right tabular-nums">${fmtRp(r.total)}</td><td class="p-3 text-right tabular-nums">${fmtRp(r.paid)}</td><td class="p-3 text-right tabular-nums font-semibold text-amber-700">${fmtRp(rem)}</td><td class="p-3">${rem > 0 ? `<button onclick="openReceiveModal('${r.id}')" class="mutasi-btn px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px]">Terima</button>` : '<span class="text-emerald-700 font-semibold">LUNAS</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada piutang.</td></tr>'}</tbody></table></div>`;
       }
-      c.innerHTML = `<div class="flex gap-1 border-b border-slate-200 mb-4 no-print overflow-x-auto">${tabBtn('penjualan','A. Penjualan')}${tabBtn('pembelian','B. Pembelian')}${tabBtn('utang','C. Utang')}${tabBtn('piutang','D. Piutang')}</div><div class="card bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">${body}</div>`;
+      c.innerHTML = `<div class="flex gap-1 border-b border-slate-200 mb-4 no-print overflow-x-auto">${tabBtn('penjualan','A. Penjualan')}${tabBtn('pembelian','B. Pembelian')}${tabBtn('utang','C. Utang')}${tabBtn('piutang','D. Piutang')}</div><div class="card rounded-2xl overflow-hidden">${body}</div>`;
     }
 
     function openSaleModal() {
       const opts = state.items.filter(i => i.category === 'BARANG_JADI').map(p => `<option value="${p.code}">${p.name} (Stok: ${p.qty})</option>`).join('');
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal('Catat Penjualan', `<form onsubmit="submitSale(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="method" onchange="this.form.walletId.disabled=this.value==='KREDIT'" class="w-full px-3 py-2 border rounded-lg"><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit</option></select><input required name="customer" placeholder="Pelanggan" class="w-full px-3 py-2 border rounded-lg"><select name="itemCode" class="w-full px-3 py-2 border rounded-lg">${opts}</select><div class="grid grid-cols-3 gap-2"><input type="number" min="1" required name="qty" placeholder="Qty" class="px-3 py-2 border rounded-lg"><input type="number" min="1" required name="price" placeholder="Harga" class="px-3 py-2 border rounded-lg"><input type="number" min="0" value="0" name="discount" placeholder="Diskon" class="px-3 py-2 border rounded-lg"></div><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${wOpts}</select><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Simpan</button></div></form>`);
+      openModal('Catat Penjualan', `<form onsubmit="submitSale(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="method" onchange="this.form.walletId.disabled=this.value==='KREDIT'; toggleQrisSalePreview(this);" class="w-full px-3 py-2 border rounded-xl"><option value="TUNAI">Tunai</option><option value="QRIS">QRIS</option><option value="KREDIT">Kredit</option></select><div id="qris-sale-preview" class="hidden rounded-2xl border border-blue-200 bg-ice-50 p-3"></div><input required name="customer" placeholder="Pelanggan" class="w-full px-3 py-2 border rounded-xl"><select name="itemCode" class="w-full px-3 py-2 border rounded-xl">${opts}</select><div class="grid grid-cols-3 gap-2"><input type="number" min="1" required name="qty" placeholder="Qty" class="px-3 py-2 border rounded-xl"><input type="number" min="1" required name="price" placeholder="Harga" class="px-3 py-2 border rounded-xl"><input type="number" min="0" value="0" name="discount" placeholder="Diskon" class="px-3 py-2 border rounded-xl"></div><select name="walletId" class="w-full px-3 py-2 border rounded-xl">${wOpts}</select><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Simpan</button></div></form>`);
     }
     async function submitSale(e) {
       e.preventDefault(); if (!requireOnlineMutation()) return;
       const f = e.target; const item = state.items.find(i => i.code === f.itemCode.value); const qty = Number(f.qty.value);
       if (!item || qty > item.qty) return showToast('Stok tidak mencukupi!', 'error');
       const prev = structuredClone(state);
-      const total = qty * Number(f.price.value) - Number(f.discount.value || 0), hpp = Math.round(qty * item.avgCost), id = 'PJ-' + String(state.counters.trx++).padStart(3, '0'), isCash = f.method.value === 'TUNAI';
-      state.sales.push({ id, date: f.date.value, customer: f.customer.value, itemCode: item.code, qty, price: Number(f.price.value), discount: Number(f.discount.value||0), total, hpp, method: f.method.value, walletId: isCash ? f.walletId.value : '', dueDate: isCash ? '' : todayISO(), paid: isCash ? total : 0, status: isCash ? 'LUNAS' : 'BELUM_LUNAS' });
+      const method = f.method.value;
+      const total = qty * Number(f.price.value) - Number(f.discount.value || 0), hpp = Math.round(qty * item.avgCost), id = 'PJ-' + String(state.counters.trx++).padStart(3, '0'), isCash = method !== 'KREDIT';
+      state.sales.push({ id, date: f.date.value, customer: f.customer.value, itemCode: item.code, qty, price: Number(f.price.value), discount: Number(f.discount.value||0), total, hpp, method, walletId: isCash ? f.walletId.value : '', dueDate: isCash ? '' : todayISO(), paid: isCash ? total : 0, status: isCash ? 'LUNAS' : 'BELUM_LUNAS' });
       item.qty -= qty;
-      postJournal(f.date.value, id, `Penjualan ${item.name} ke ${f.customer.value}`, [{ account: isCash ? '101' : '102', walletId: isCash ? f.walletId.value : undefined, party: isCash ? undefined : f.customer.value, debit: total, credit: 0 }, { account: '401', debit: 0, credit: total }, { account: '501', debit: hpp, credit: 0 }, { account: '105', itemCode: item.code, debit: 0, credit: hpp }]);
+      postJournal(f.date.value, id, `Penjualan ${method} ${item.name} ke ${f.customer.value}`, [{ account: isCash ? '101' : '102', walletId: isCash ? f.walletId.value : undefined, party: isCash ? undefined : f.customer.value, debit: total, credit: 0 }, { account: '401', debit: 0, credit: total }, { account: '501', debit: hpp, credit: 0 }, { account: '105', itemCode: item.code, debit: 0, credit: hpp }]);
       closeModal(); renderTransaksi(document.getElementById('page-container'));
-      if (!await pushStateKeSheets('Penjualan dicatat & disinkron.')) { state = prev; renderTransaksi(document.getElementById('page-container')); }
+      const ok = await pushStateKeSheets('Penjualan dicatat & disinkron.');
+      if (!ok) { state = prev; renderTransaksi(document.getElementById('page-container')); return; }
+      if (method === 'QRIS') openQrisManagerModal(total, id);
     }
     function openPurchaseModal() {
       const opts = state.items.filter(i => i.category === 'BAHAN_BAKU').map(p => `<option value="${p.code}">${p.name} (${p.unit})</option>`).join('');
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal('Catat Pembelian', `<form onsubmit="submitPurchase(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="method" onchange="this.form.walletId.disabled=this.value==='KREDIT'" class="w-full px-3 py-2 border rounded-lg"><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit</option></select><input required name="supplier" placeholder="Pemasok" class="w-full px-3 py-2 border rounded-lg"><select name="itemCode" class="w-full px-3 py-2 border rounded-lg">${opts}</select><div class="grid grid-cols-2 gap-2"><input type="number" step="0.01" min="0.01" required name="qty" placeholder="Qty" class="px-3 py-2 border rounded-lg"><input type="number" min="1" required name="price" placeholder="Harga" class="px-3 py-2 border rounded-lg"></div><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${wOpts}</select><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Simpan</button></div></form>`);
+      openModal('Catat Pembelian', `<form onsubmit="submitPurchase(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="method" onchange="this.form.walletId.disabled=this.value==='KREDIT'" class="w-full px-3 py-2 border rounded-xl"><option value="TUNAI">Tunai</option><option value="KREDIT">Kredit</option></select><input required name="supplier" placeholder="Pemasok" class="w-full px-3 py-2 border rounded-xl"><select name="itemCode" class="w-full px-3 py-2 border rounded-xl">${opts}</select><div class="grid grid-cols-2 gap-2"><input type="number" step="0.01" min="0.01" required name="qty" placeholder="Qty" class="px-3 py-2 border rounded-xl"><input type="number" min="1" required name="price" placeholder="Harga" class="px-3 py-2 border rounded-xl"></div><select name="walletId" class="w-full px-3 py-2 border rounded-xl">${wOpts}</select><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Simpan</button></div></form>`);
     }
     async function submitPurchase(e) {
       e.preventDefault(); if (!requireOnlineMutation()) return;
@@ -764,7 +900,7 @@
     function openPayDebtModal(id) {
       const p = state.purchases.find(x => x.id === id); const rem = p.total - p.paid;
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal(`Bayar Utang ${id}`, `<form onsubmit="submitPayDebt(event,'${id}')" class="space-y-3"><div class="text-xs">Sisa: <b>${fmtRp(rem)}</b></div><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${wOpts}</select><input type="number" min="1" max="${rem}" value="${rem}" required name="amount" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Bayar</button></div></form>`);
+      openModal(`Bayar Utang ${id}`, `<form onsubmit="submitPayDebt(event,'${id}')" class="space-y-3"><div class="text-xs">Sisa: <b>${fmtRp(rem)}</b></div><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="walletId" class="w-full px-3 py-2 border rounded-xl">${wOpts}</select><input type="number" min="1" max="${rem}" value="${rem}" required name="amount" class="w-full px-3 py-2 border rounded-xl"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Bayar</button></div></form>`);
     }
     async function submitPayDebt(e, id) {
       e.preventDefault(); if (!requireOnlineMutation()) return;
@@ -777,7 +913,7 @@
     function openReceiveModal(id) {
       const s = state.sales.find(x => x.id === id); const rem = s.total - s.paid;
       const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
-      openModal(`Terima Piutang ${id}`, `<form onsubmit="submitReceive(event,'${id}')" class="space-y-3"><div class="text-xs">Sisa: <b>${fmtRp(rem)}</b></div><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${wOpts}</select><input type="number" min="1" max="${rem}" value="${rem}" required name="amount" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-emerald-700 text-white rounded-lg">Terima</button></div></form>`);
+      openModal(`Terima Piutang ${id}`, `<form onsubmit="submitReceive(event,'${id}')" class="space-y-3"><div class="text-xs">Sisa: <b>${fmtRp(rem)}</b></div><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="walletId" class="w-full px-3 py-2 border rounded-xl">${wOpts}</select><input type="number" min="1" max="${rem}" value="${rem}" required name="amount" class="w-full px-3 py-2 border rounded-xl"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-emerald-700 text-white rounded-xl">Terima</button></div></form>`);
     }
     async function submitReceive(e, id) {
       e.preventDefault(); if (!requireOnlineMutation()) return;
@@ -791,32 +927,32 @@
     function renderProduksi(c) {
       const ovhAlloc = state.batches.reduce((a, b) => a + b.overhead.reduce((x, o) => x + o.amount, 0), 0);
       const ovhPaid = state.batches.reduce((a, b) => a + b.overhead.filter(o => o.paid).reduce((x, o) => x + o.amount, 0), 0);
-      c.innerHTML = `<div class="card bg-navy-900 text-white rounded-xl p-5 mb-5 shadow-sm"><div class="flex flex-wrap items-center justify-between gap-3 mb-3"><h3 class="font-semibold text-sm">Panel Khusus Dana Cadangan Overhead</h3><button onclick="openPayOvhModal()" class="mutasi-btn no-print px-3.5 py-1.5 rounded-lg bg-white text-navy-900 text-xs font-semibold">Bayar Utang Overhead</button></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs"><div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Dialokasikan</span><span class="font-bold tabular-nums">${fmtRp(ovhAlloc)}</span></div><div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Dibayar</span><span class="font-bold tabular-nums text-emerald-300">${fmtRp(ovhPaid)}</span></div><div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Utang OVH</span><span class="font-bold tabular-nums text-amber-300">${fmtRp(getAccountBalance('202'))}</span></div><div class="bg-navy-800 p-3 rounded-lg"><span class="text-slate-400 block">Dompet OVH</span><span class="font-bold tabular-nums">${fmtRp(getWalletStats('W-OVH').balance)}</span></div></div></div><div class="flex justify-between items-center mb-3 no-print"><h3 class="font-semibold text-sm">Daftar Batch Produksi</h3><button onclick="openNewBatchModal()" class="mutasi-btn px-3.5 py-2 rounded-lg bg-navy-900 text-white text-xs font-medium">+ Buat Batch Baru</button></div><div class="space-y-4">${state.batches.map(b => `<div class="card bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><div class="flex flex-wrap justify-between gap-2"><div><b>${b.id}</b> · ${b.productName} · Layak: <b>${b.goodQty}</b></div><div class="font-bold tabular-nums">${fmtRp(b.totalCost)} (${fmtRp(b.hppPerUnit)}/unit)</div></div></div>`).join('')}</div>`;
+      c.innerHTML = `<div class="hero-card text-white rounded-3xl p-5 mb-5 shadow-md"><div class="flex flex-wrap items-center justify-between gap-3 mb-3"><h3 class="font-semibold text-sm">Panel Khusus Dana Cadangan Overhead</h3><button onclick="openPayOvhModal()" class="mutasi-btn no-print px-3.5 py-1.5 rounded-xl bg-white text-navy-900 text-xs font-semibold">Bayar Utang Overhead</button></div><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs"><div class="bg-white/10 p-3 rounded-xl"><span class="text-blue-100 block">Dialokasikan</span><span class="font-bold tabular-nums">${fmtRp(ovhAlloc)}</span></div><div class="bg-white/10 p-3 rounded-xl"><span class="text-blue-100 block">Dibayar</span><span class="font-bold tabular-nums text-emerald-300">${fmtRp(ovhPaid)}</span></div><div class="bg-white/10 p-3 rounded-xl"><span class="text-blue-100 block">Utang OVH</span><span class="font-bold tabular-nums text-amber-300">${fmtRp(getAccountBalance('202'))}</span></div><div class="bg-white/10 p-3 rounded-xl"><span class="text-blue-100 block">Dompet OVH</span><span class="font-bold tabular-nums">${fmtRp(getWalletStats('W-OVH').balance)}</span></div></div></div><div class="flex justify-between items-center mb-3 no-print"><h3 class="font-semibold text-sm">Daftar Batch Produksi</h3><button onclick="openNewBatchModal()" class="mutasi-btn px-3.5 py-2 rounded-xl bg-navy-900 text-white text-xs font-medium">+ Buat Batch Baru</button></div><div class="space-y-4">${state.batches.map(b => `<div class="card rounded-2xl p-4"><div class="flex flex-wrap justify-between gap-2"><div><b>${b.id}</b> · ${b.productName} · Layak: <b>${b.goodQty}</b></div><div class="font-bold tabular-nums">${fmtRp(b.totalCost)} (${fmtRp(b.hppPerUnit)}/unit)</div></div></div>`).join('')}</div>`;
     }
-    function openPayOvhModal() { const debt = getAccountBalance('202'); if (debt <= 0) return showToast('Tidak ada utang overhead.', 'info'); const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join(''); openModal('Bayar Utang Overhead', `<form onsubmit="submitPayOvh(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="walletId" class="w-full px-3 py-2 border rounded-lg">${wOpts}</select><input type="number" min="1" max="${debt}" value="${debt}" required name="amount" class="w-full px-3 py-2 border rounded-lg"><input required name="desc" value="Bayar overhead" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Bayar</button></div></form>`); }
+    function openPayOvhModal() { const debt = getAccountBalance('202'); if (debt <= 0) return showToast('Tidak ada utang overhead.', 'info'); const wOpts = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join(''); openModal('Bayar Utang Overhead', `<form onsubmit="submitPayOvh(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="walletId" class="w-full px-3 py-2 border rounded-xl">${wOpts}</select><input type="number" min="1" max="${debt}" value="${debt}" required name="amount" class="w-full px-3 py-2 border rounded-xl"><input required name="desc" value="Bayar overhead" class="w-full px-3 py-2 border rounded-xl"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Bayar</button></div></form>`); }
     async function submitPayOvh(e) { e.preventDefault(); if (!requireOnlineMutation()) return; const prev = structuredClone(state); const f = e.target; const amt = Number(f.amount.value); postJournal(f.date.value, 'OVH-' + state.counters.trx++, f.desc.value, [{ account: '202', debit: amt, credit: 0 }, { account: '101', walletId: f.walletId.value, debit: 0, credit: amt }]); closeModal(); renderProduksi(document.getElementById('page-container')); if (!await pushStateKeSheets('OVH dibayar & disinkron.')) { state = prev; renderProduksi(document.getElementById('page-container')); } }
-    function openNewBatchModal() { const opts = state.items.filter(i => i.category === 'BARANG_JADI').map(p => `<option value="${p.code}">${p.name}</option>`).join(''); openModal('Buat Batch Produksi', `<form onsubmit="submitNewBatch(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="productCode" class="w-full px-3 py-2 border rounded-lg">${opts}</select><input type="number" min="1" name="targetQty" value="100" class="w-full px-3 py-2 border rounded-lg"><input type="number" min="0" name="rejectQty" value="0" class="w-full px-3 py-2 border rounded-lg"><input type="number" min="0" name="labor" value="50000" class="w-full px-3 py-2 border rounded-lg"><input type="number" min="0" name="ovh" value="40000" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Buat</button></div></form>`); }
+    function openNewBatchModal() { const opts = state.items.filter(i => i.category === 'BARANG_JADI').map(p => `<option value="${p.code}">${p.name}</option>`).join(''); openModal('Buat Batch Produksi', `<form onsubmit="submitNewBatch(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="productCode" class="w-full px-3 py-2 border rounded-xl">${opts}</select><input type="number" min="1" name="targetQty" value="100" class="w-full px-3 py-2 border rounded-xl"><input type="number" min="0" name="rejectQty" value="0" class="w-full px-3 py-2 border rounded-xl"><input type="number" min="0" name="labor" value="50000" class="w-full px-3 py-2 border rounded-xl"><input type="number" min="0" name="ovh" value="40000" class="w-full px-3 py-2 border rounded-xl"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Buat</button></div></form>`); }
     async function submitNewBatch(e) { e.preventDefault(); if (!requireOnlineMutation()) return; const prev = structuredClone(state); const f = e.target; const prod = state.items.find(i => i.code === f.productCode.value); const id = 'BATCH-' + String(state.counters.batch++).padStart(3, '0'); const good = Math.max(1, Number(f.targetQty.value) - Number(f.rejectQty.value || 0)); const laborAmt = Number(f.labor.value || 0), ovhAmt = Number(f.ovh.value || 0), totalCost = laborAmt + ovhAmt; state.batches.push({ id, date: f.date.value, productCode: prod.code, productName: prod.name, targetQty: Number(f.targetQty.value), actualQty: Number(f.targetQty.value), rejectQty: Number(f.rejectQty.value || 0), goodQty: good, status: 'SELESAI', materials: [], labor: [], overhead: ovhAmt ? [{ desc: 'OVH', amount: ovhAmt, type: 'ESTIMASI', paid: false }] : [], totalCost, hppPerUnit: Math.round(totalCost / good) }); if (laborAmt > 0) postJournal(f.date.value, id, `Tenaga kerja ${id}`, [{ account: '104', debit: laborAmt, credit: 0 }, { account: '101', walletId: 'W-KAS', debit: 0, credit: laborAmt }]); if (ovhAmt > 0) postJournal(f.date.value, id, `OVH ${id}`, [{ account: '104', debit: ovhAmt, credit: 0 }, { account: '202', party: id, debit: 0, credit: ovhAmt }]); if (totalCost > 0) { const oldVal = prod.qty * prod.avgCost; prod.qty += good; prod.avgCost = (oldVal + totalCost) / prod.qty; postJournal(f.date.value, id, `Selesai ${id}`, [{ account: '105', itemCode: prod.code, debit: totalCost, credit: 0 }, { account: '104', debit: 0, credit: totalCost }]); } closeModal(); renderProduksi(document.getElementById('page-container')); if (!await pushStateKeSheets('Batch dicatat & disinkron.')) { state = prev; renderProduksi(document.getElementById('page-container')); } }
 
-    function renderPersediaan(c) { c.innerHTML = `<div class="flex justify-between items-center mb-4 no-print"><h3 class="font-semibold text-sm">Daftar Persediaan</h3><div class="flex gap-2"><button onclick="openOpnameModal()" class="mutasi-btn px-3 py-1.5 rounded-lg border bg-white text-xs">Stock Opname</button><button onclick="openItemModal()" class="mutasi-btn px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs">+ Barang</button></div></div><div class="card bg-white rounded-xl border overflow-hidden"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Kode</th><th class="p-3">Nama</th><th class="p-3">Kategori</th><th class="p-3 text-right">Stok</th><th class="p-3 text-right">HPP</th><th class="p-3 text-right">Nilai</th></tr></thead><tbody class="divide-y">${state.items.map(i => `<tr><td class="p-3 font-mono">${i.code}</td><td class="p-3">${i.name}</td><td class="p-3">${i.category}</td><td class="p-3 text-right tabular-nums">${i.qty} ${i.unit}</td><td class="p-3 text-right tabular-nums">${fmtRp(i.avgCost)}</td><td class="p-3 text-right tabular-nums">${fmtRp(i.qty * i.avgCost)}</td></tr>`).join('')}</tbody></table></div>`; }
-    function openItemModal() { openModal('Tambah Barang', `<form onsubmit="submitItem(event)" class="space-y-3"><input required name="code" placeholder="BB-05" class="w-full px-3 py-2 border rounded-lg"><select name="category" class="w-full px-3 py-2 border rounded-lg"><option value="BAHAN_BAKU">Bahan Baku</option><option value="BARANG_JADI">Barang Jadi</option></select><input required name="name" placeholder="Nama" class="w-full px-3 py-2 border rounded-lg"><input required name="unit" placeholder="kg/pcs" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Simpan</button></div></form>`); }
+    function renderPersediaan(c) { c.innerHTML = `<div class="flex justify-between items-center mb-4 no-print"><h3 class="font-semibold text-sm">Daftar Persediaan</h3><div class="flex gap-2"><button onclick="openOpnameModal()" class="mutasi-btn px-3 py-1.5 rounded-xl border bg-white text-xs">Stock Opname</button><button onclick="openItemModal()" class="mutasi-btn px-3 py-1.5 rounded-xl bg-navy-900 text-white text-xs">+ Barang</button></div></div><div class="card rounded-2xl overflow-hidden"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Kode</th><th class="p-3">Nama</th><th class="p-3">Kategori</th><th class="p-3 text-right">Stok</th><th class="p-3 text-right">HPP</th><th class="p-3 text-right">Nilai</th></tr></thead><tbody class="divide-y">${state.items.map(i => `<tr><td class="p-3 font-mono">${i.code}</td><td class="p-3">${i.name}</td><td class="p-3">${i.category}</td><td class="p-3 text-right tabular-nums">${i.qty} ${i.unit}</td><td class="p-3 text-right tabular-nums">${fmtRp(i.avgCost)}</td><td class="p-3 text-right tabular-nums">${fmtRp(i.qty * i.avgCost)}</td></tr>`).join('')}</tbody></table></div>`; }
+    function openItemModal() { openModal('Tambah Barang', `<form onsubmit="submitItem(event)" class="space-y-3"><input required name="code" placeholder="BB-05" class="w-full px-3 py-2 border rounded-xl"><select name="category" class="w-full px-3 py-2 border rounded-xl"><option value="BAHAN_BAKU">Bahan Baku</option><option value="BARANG_JADI">Barang Jadi</option></select><input required name="name" placeholder="Nama" class="w-full px-3 py-2 border rounded-xl"><input required name="unit" placeholder="kg/pcs" class="w-full px-3 py-2 border rounded-xl"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Simpan</button></div></form>`); }
     async function submitItem(e) { e.preventDefault(); if (!requireOnlineMutation()) return; const prev = structuredClone(state); const f = e.target; state.items.push({ code: f.code.value.trim(), name: f.name.value.trim(), category: f.category.value, unit: f.unit.value.trim(), qty: 0, avgCost: 0 }); closeModal(); renderPersediaan(document.getElementById('page-container')); if (!await pushStateKeSheets('Barang ditambah & disinkron.')) { state = prev; renderPersediaan(document.getElementById('page-container')); } }
-    function openOpnameModal() { const opts = state.items.map(i => `<option value="${i.code}">${i.name} (${i.qty})</option>`).join(''); openModal('Stock Opname', `<form onsubmit="submitOpname(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-lg"><select name="code" class="w-full px-3 py-2 border rounded-lg">${opts}</select><input type="number" step="0.01" min="0" required name="physical" class="w-full px-3 py-2 border rounded-lg"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-lg">Simpan</button></div></form>`); }
+    function openOpnameModal() { const opts = state.items.map(i => `<option value="${i.code}">${i.name} (${i.qty})</option>`).join(''); openModal('Stock Opname', `<form onsubmit="submitOpname(event)" class="space-y-3"><input type="date" required name="date" value="${todayISO()}" class="w-full px-3 py-2 border rounded-xl"><select name="code" class="w-full px-3 py-2 border rounded-xl">${opts}</select><input type="number" step="0.01" min="0" required name="physical" class="w-full px-3 py-2 border rounded-xl"><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl">Batal</button><button type="submit" class="px-4 py-2 bg-navy-900 text-white rounded-xl">Simpan</button></div></form>`); }
     async function submitOpname(e) { e.preventDefault(); if (!requireOnlineMutation()) return; const prev = structuredClone(state); const f = e.target; const item = state.items.find(i => i.code === f.code.value); const diff = Number(f.physical.value) - item.qty; if (diff === 0) { closeModal(); return; } const val = Math.round(Math.abs(diff) * item.avgCost); const acc = item.category === 'BAHAN_BAKU' ? '103' : '105'; item.qty = Number(f.physical.value); postJournal(f.date.value, 'OPN-' + state.counters.trx++, `Opname ${item.name}`, diff < 0 ? [{ account: '504', debit: val, credit: 0 }, { account: acc, itemCode: item.code, debit: 0, credit: val }] : [{ account: acc, itemCode: item.code, debit: val, credit: 0 }, { account: '504', debit: 0, credit: val }]); closeModal(); renderPersediaan(document.getElementById('page-container')); if (!await pushStateKeSheets('Opname dicatat & disinkron.')) { state = prev; renderPersediaan(document.getElementById('page-container')); } }
 
     function renderKartu(c) {
-      const tabBtn = (k, label) => `<button onclick="kartuTab='${k}';renderKartu(document.getElementById('page-container'))" class="px-4 py-2 text-xs font-medium rounded-t-lg border-b-2 ${kartuTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500'}">${label}</button>`;
+      const tabBtn = (k, label) => `<button onclick="kartuTab='${k}';renderKartu(document.getElementById('page-container'))" class="px-4 py-2 text-xs font-medium rounded-t-xl border-b-2 ${kartuTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500'}">${label}</button>`;
       const rows = kartuTab === 'utang'
         ? state.journals.flatMap(j => j.lines.filter(l => l.account === '201').map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${l.party||'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td></tr>`)).join('')
         : kartuTab === 'piutang'
         ? state.journals.flatMap(j => j.lines.filter(l => l.account === '102').map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${l.party||'-'}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td></tr>`)).join('')
         : state.journals.flatMap(j => j.lines.filter(l => l.itemCode).map(l => `<tr><td class="p-3">${fmtDate(j.date)}</td><td class="p-3 font-mono">${j.ref}</td><td class="p-3">${state.items.find(i=>i.code===l.itemCode)?.name||l.itemCode}</td><td class="p-3 text-right tabular-nums">${l.debit?fmtRp(l.debit):'-'}</td><td class="p-3 text-right tabular-nums">${l.credit?fmtRp(l.credit):'-'}</td></tr>`)).join('');
-      c.innerHTML = `<div class="flex gap-1 border-b mb-4 no-print">${tabBtn('utang','Kartu Utang')}${tabBtn('piutang','Kartu Piutang')}${tabBtn('persediaan','Kartu Persediaan')}</div><div class="card bg-white rounded-xl border overflow-hidden"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">Ref</th><th class="p-3">Keterangan</th><th class="p-3 text-right">Tambah</th><th class="p-3 text-right">Kurang</th></tr></thead><tbody class="divide-y">${rows || '<tr><td colspan="5" class="p-6 text-center text-slate-400">Kosong.</td></tr>'}</tbody></table></div>`;
+      c.innerHTML = `<div class="flex gap-1 border-b mb-4 no-print">${tabBtn('utang','Kartu Utang')}${tabBtn('piutang','Kartu Piutang')}${tabBtn('persediaan','Kartu Persediaan')}</div><div class="card rounded-2xl overflow-hidden"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Tanggal</th><th class="p-3">Ref</th><th class="p-3">Keterangan</th><th class="p-3 text-right">Tambah</th><th class="p-3 text-right">Kurang</th></tr></thead><tbody class="divide-y">${rows || '<tr><td colspan="5" class="p-6 text-center text-slate-400">Kosong.</td></tr>'}</tbody></table></div>`;
     }
 
     function renderLaporan(c) {
       const sum = computeFinancialSummary();
-      const tabBtn = (k, label) => `<button onclick="laporanTab='${k}';renderLaporan(document.getElementById('page-container'))" class="px-3 py-2 text-xs font-medium rounded-t-lg border-b-2 ${laporanTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500'}">${label}</button>`;
+      const tabBtn = (k, label) => `<button onclick="laporanTab='${k}';renderLaporan(document.getElementById('page-container'))" class="px-3 py-2 text-xs font-medium rounded-t-xl border-b-2 ${laporanTab===k?'border-navy-900 text-navy-900 bg-white':'border-transparent text-slate-500'}">${label}</button>`;
       let body = '';
       if (laporanTab === 'labarugi') {
         body = `<div class="p-5 max-w-2xl text-xs space-y-2"><div class="flex justify-between"><span>Penjualan</span><span class="tabular-nums">${fmtRp(sum.penjualan)}</span></div><div class="flex justify-between"><span>HPP (501)</span><span class="tabular-nums">(${fmtRp(sum.hpp)})</span></div><div class="flex justify-between font-bold border-t pt-2"><span>Laba Bersih</span><span class="tabular-nums">${fmtRp(sum.labaBersih)}</span></div></div>`;
@@ -829,7 +965,7 @@
         const rows = COA.map(a => { const bal = getAccountBalance(a.code); const d = (a.normal==='D'&&bal>0)||(a.normal==='K'&&bal<0)?Math.abs(bal):0; const k = (a.normal==='K'&&bal>0)||(a.normal==='D'&&bal<0)?Math.abs(bal):0; totD+=d; totK+=k; if(!d&&!k)return''; return `<tr><td class="p-3 font-mono">${a.code}</td><td class="p-3">${a.name}</td><td class="p-3 text-right tabular-nums">${d?fmtRp(d):'-'}</td><td class="p-3 text-right tabular-nums">${k?fmtRp(k):'-'}</td></tr>`; }).join('');
         body = `<div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b"><tr><th class="p-3">Kode</th><th class="p-3">Akun</th><th class="p-3 text-right">Debit</th><th class="p-3 text-right">Kredit</th></tr></thead><tbody class="divide-y">${rows}</tbody><tfoot class="bg-slate-50 font-bold border-t-2"><tr><td colspan="2" class="p-3">TOTAL</td><td class="p-3 text-right tabular-nums">${fmtRp(totD)}</td><td class="p-3 text-right tabular-nums">${fmtRp(totK)}</td></tr></tfoot></table></div>`;
       }
-      c.innerHTML = `<div class="flex gap-1 border-b mb-4 no-print">${tabBtn('labarugi','Laba Rugi')}${tabBtn('neraca','Neraca')}${tabBtn('jurnal','Jurnal Umum')}${tabBtn('neracasaldo','Neraca Saldo')}</div><div class="card bg-white rounded-xl border overflow-hidden">${body}</div>`;
+      c.innerHTML = `<div class="flex gap-1 border-b mb-4 no-print">${tabBtn('labarugi','Laba Rugi')}${tabBtn('neraca','Neraca')}${tabBtn('jurnal','Jurnal Umum')}${tabBtn('neracasaldo','Neraca Saldo')}</div><div class="card rounded-2xl overflow-hidden">${body}</div>`;
     }
 
     function backupJSON() {
@@ -862,8 +998,14 @@
 
     window.addEventListener('offline', () => setOnlineLock(false, 'Offline (Terkunci)'));
     window.addEventListener('online', () => tarikDanRenderSheets(false));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && navigator.onLine && !isSyncing) {
+        tarikDanRenderSheets(false);
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', async () => {
+      hydrateBrandLogos();
       const inp = document.getElementById('webapp-url-input');
       if (inp) inp.value = getWebAppUrl();
       setOnlineLock(false, 'Memeriksa koneksi...');
